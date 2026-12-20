@@ -47,10 +47,10 @@ public class ConfigurableChargebackNativePaymentProviderAdapter implements Charg
     ) {
         this.objectMapper = objectMapper;
         this.providerProfile = normalizeProviderProfile(providerProfile);
-        this.nativeApiUrl = normalize(nativeApiUrl);
+        this.nativeApiUrl = BillingTextNormalizer.normalize(nativeApiUrl);
         this.authHeaderName = normalizeHeaderName(authHeaderName);
-        this.authHeaderValue = normalize(authHeaderValue);
-        this.signatureSecret = normalize(signatureSecret);
+        this.authHeaderValue = BillingTextNormalizer.normalize(authHeaderValue);
+        this.signatureSecret = BillingTextNormalizer.normalize(signatureSecret);
         this.signatureHeaderName = ExternalAdapterSignaturePolicy.normalizeHeaderName(
                 signatureHeaderName,
                 ExternalAdapterSignaturePolicy.DEFAULT_SIGNATURE_HEADER_NAME
@@ -199,7 +199,7 @@ public class ConfigurableChargebackNativePaymentProviderAdapter implements Charg
     }
 
     private static String normalizeProviderProfile(String value) {
-        String normalized = normalize(value).toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+        String normalized = BillingTextNormalizer.normalize(value).toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
         return switch (normalized) {
             case "CARD", "BANK", "TAX", "ERP" -> normalized;
             default -> "GENERIC";
@@ -207,12 +207,8 @@ public class ConfigurableChargebackNativePaymentProviderAdapter implements Charg
     }
 
     private static String normalizeHeaderName(String value) {
-        String normalized = normalize(value);
+        String normalized = BillingTextNormalizer.normalize(value);
         return normalized.isBlank() ? "Authorization" : normalized;
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim();
     }
 
     private static boolean validHeaderName(String value) {

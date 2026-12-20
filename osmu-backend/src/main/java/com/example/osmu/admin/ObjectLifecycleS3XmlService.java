@@ -2,6 +2,7 @@ package com.example.osmu.admin;
 
 import com.example.osmu.common.error.ApiErrorCode;
 import com.example.osmu.common.error.ApiException;
+import com.example.osmu.common.util.XmlEscaper;
 import com.example.osmu.object.ObjectLifecycleRule;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -37,7 +38,7 @@ public class ObjectLifecycleS3XmlService {
         xml.append("<LifecycleConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">\n");
         for (ObjectLifecycleRule rule : rules) {
             xml.append("  <Rule>\n");
-            xml.append("    <ID>").append(escapeXml(rule.name())).append("</ID>\n");
+            xml.append("    <ID>").append(XmlEscaper.escape(rule.name())).append("</ID>\n");
             appendFilter(xml, rule);
             xml.append("    <Status>").append(rule.enabled() ? "Enabled" : "Disabled").append("</Status>\n");
             if (ObjectLifecycleRule.TARGET_OBJECT_VERSION.equals(rule.targetType())) {
@@ -268,16 +269,16 @@ public class ObjectLifecycleS3XmlService {
     private void appendFilter(StringBuilder xml, ObjectLifecycleRule rule) {
         xml.append("    <Filter>\n");
         if (rule.tags().isEmpty()) {
-            xml.append("      <Prefix>").append(escapeXml(rule.prefix())).append("</Prefix>\n");
+            xml.append("      <Prefix>").append(XmlEscaper.escape(rule.prefix())).append("</Prefix>\n");
         } else {
             xml.append("      <And>\n");
             if (!rule.prefix().isBlank()) {
-                xml.append("        <Prefix>").append(escapeXml(rule.prefix())).append("</Prefix>\n");
+                xml.append("        <Prefix>").append(XmlEscaper.escape(rule.prefix())).append("</Prefix>\n");
             }
             for (Map.Entry<String, String> tag : rule.tags().entrySet()) {
                 xml.append("        <Tag>\n");
-                xml.append("          <Key>").append(escapeXml(tag.getKey())).append("</Key>\n");
-                xml.append("          <Value>").append(escapeXml(tag.getValue())).append("</Value>\n");
+                xml.append("          <Key>").append(XmlEscaper.escape(tag.getKey())).append("</Key>\n");
+                xml.append("          <Value>").append(XmlEscaper.escape(tag.getValue())).append("</Value>\n");
                 xml.append("        </Tag>\n");
             }
             xml.append("      </And>\n");
@@ -389,14 +390,6 @@ public class ObjectLifecycleS3XmlService {
         return element.getLocalName() == null ? element.getNodeName() : element.getLocalName();
     }
 
-    private String escapeXml(String value) {
-        return (value == null ? "" : value)
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
-    }
 
     private record ParsedFilter(String prefix, Map<String, String> tags) {
     }

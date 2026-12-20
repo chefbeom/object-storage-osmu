@@ -98,7 +98,11 @@ class DataFlowMonitoringServiceTest {
 
     @Test
     void buildsDailyRollupForLongTermAnalytics() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC)
+                .withHour(12)
+                .withMinute(0)
+                .withSecond(0)
+                .withNano(0);
         eventRepository.save(event("UPLOAD", "upload", "INGRESS", "media", "admin", "SUCCESS", 1024L, "rest", now.minusHours(2)));
         eventRepository.save(event("DOWNLOAD", "download", "EGRESS", "media", "admin", "SUCCESS", 512L, "s3", now.minusHours(1)));
         eventRepository.save(event("FAILURE", "download", "CONTROL", "media", "admin", "FAILED", 0L, "rest", now.minusMinutes(30)));

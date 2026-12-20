@@ -1,5 +1,6 @@
 package com.example.osmu.storage.minio;
 
+import com.example.osmu.common.util.XmlEscaper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,18 +125,9 @@ public class MinioBucketCorsProvisioner {
 
     private String allowedOriginXml() {
         return allowedOrigins.stream()
-                .map(origin -> "    <AllowedOrigin>" + escapeXml(origin) + "</AllowedOrigin>")
+                .map(origin -> "    <AllowedOrigin>" + XmlEscaper.escape(origin) + "</AllowedOrigin>")
                 .reduce((left, right) -> left + "\n" + right)
                 .orElse("    <AllowedOrigin>http://localhost:5173</AllowedOrigin>");
-    }
-
-    private String escapeXml(String value) {
-        return value
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
     }
 
     private List<String> parseAllowedOrigins(String value) {

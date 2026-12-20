@@ -88,6 +88,20 @@ function Get-OsmuJavaHomeCandidates([string] $JavaHome = "") {
         }
     }
 
+    if ($env:USERPROFILE) {
+        $gradleJdksRoot = Join-Path $env:USERPROFILE ".gradle\jdks"
+        if (Test-Path -LiteralPath $gradleJdksRoot) {
+            Get-ChildItem -LiteralPath $gradleJdksRoot -Directory -ErrorAction SilentlyContinue |
+                Sort-Object Name -Descending |
+                ForEach-Object {
+                    $candidates.Add($_.FullName) | Out-Null
+                    Get-ChildItem -LiteralPath $_.FullName -Directory -ErrorAction SilentlyContinue |
+                        Sort-Object Name -Descending |
+                        ForEach-Object { $candidates.Add($_.FullName) | Out-Null }
+                }
+        }
+    }
+
     $candidates | Where-Object { $_ } | Select-Object -Unique
 }
 

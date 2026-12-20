@@ -22,7 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import javax.net.ssl.SSLSocketFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -59,34 +59,63 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
     private final boolean emailStartTlsEnabled;
     private final boolean emailAllowPrivateNetwork;
 
+    @Autowired
     public WebhookChargebackNotificationDeliveryAdapter(
             ObjectMapper objectMapper,
-            @Value("${osmu.billing.notification-delivery.webhook-url:}") String webhookUrl,
-            @Value("${osmu.billing.notification-delivery.slack.webhook-url:}") String slackWebhookUrl,
-            @Value("${osmu.billing.notification-delivery.secret-header-name:}") String secretHeaderName,
-            @Value("${osmu.billing.notification-delivery.secret-header-value:}") String secretHeaderValue,
-            @Value("${osmu.billing.notification-delivery.signature-secret:}") String signatureSecret,
-            @Value("${osmu.billing.notification-delivery.signature-header-name:X-OSMU-Signature}") String signatureHeaderName,
-            @Value("${osmu.billing.notification-delivery.signature-timestamp-header-name:X-OSMU-Signature-Timestamp}") String signatureTimestampHeaderName,
-            @Value("${osmu.billing.notification-delivery.timeout-ms:3000}") int timeoutMs,
-            @Value("${osmu.billing.notification-delivery.max-payload-bytes:65536}") int maxPayloadBytes,
-            @Value("${osmu.billing.notification-delivery.allow-private-network:false}") boolean allowPrivateNetwork,
-            @Value("${osmu.billing.notification-delivery.email.smtp-host:}") String emailSmtpHost,
-            @Value("${osmu.billing.notification-delivery.email.smtp-port:25}") int emailSmtpPort,
-            @Value("${osmu.billing.notification-delivery.email.from:}") String emailFrom,
-            @Value("${osmu.billing.notification-delivery.email.helo-domain:osmu.local}") String emailHeloDomain,
-            @Value("${osmu.billing.notification-delivery.email.subject-prefix:[OSMU]}") String emailSubjectPrefix,
-            @Value("${osmu.billing.notification-delivery.email.username:}") String emailUsername,
-            @Value("${osmu.billing.notification-delivery.email.password:}") String emailPassword,
-            @Value("${osmu.billing.notification-delivery.email.starttls-enabled:false}") boolean emailStartTlsEnabled,
-            @Value("${osmu.billing.notification-delivery.email.allow-private-network:false}") boolean emailAllowPrivateNetwork
+            ChargebackNotificationWebhookProperties properties
+    ) {
+        this(
+                objectMapper,
+                properties.getWebhookUrl(),
+                properties.getSlack().getWebhookUrl(),
+                properties.getSecretHeaderName(),
+                properties.getSecretHeaderValue(),
+                properties.getSignatureSecret(),
+                properties.getSignatureHeaderName(),
+                properties.getSignatureTimestampHeaderName(),
+                properties.getTimeoutMs(),
+                properties.getMaxPayloadBytes(),
+                properties.isAllowPrivateNetwork(),
+                properties.getEmail().getSmtpHost(),
+                properties.getEmail().getSmtpPort(),
+                properties.getEmail().getFrom(),
+                properties.getEmail().getHeloDomain(),
+                properties.getEmail().getSubjectPrefix(),
+                properties.getEmail().getUsername(),
+                properties.getEmail().getPassword(),
+                properties.getEmail().isStarttlsEnabled(),
+                properties.getEmail().isAllowPrivateNetwork()
+        );
+    }
+
+    public WebhookChargebackNotificationDeliveryAdapter(
+            ObjectMapper objectMapper,
+            String webhookUrl,
+            String slackWebhookUrl,
+            String secretHeaderName,
+            String secretHeaderValue,
+            String signatureSecret,
+            String signatureHeaderName,
+            String signatureTimestampHeaderName,
+            int timeoutMs,
+            int maxPayloadBytes,
+            boolean allowPrivateNetwork,
+            String emailSmtpHost,
+            int emailSmtpPort,
+            String emailFrom,
+            String emailHeloDomain,
+            String emailSubjectPrefix,
+            String emailUsername,
+            String emailPassword,
+            boolean emailStartTlsEnabled,
+            boolean emailAllowPrivateNetwork
     ) {
         this.objectMapper = objectMapper;
-        this.webhookUrl = normalize(webhookUrl);
-        this.slackWebhookUrl = normalize(slackWebhookUrl);
-        this.secretHeaderName = normalize(secretHeaderName);
-        this.secretHeaderValue = normalize(secretHeaderValue);
-        this.signatureSecret = normalize(signatureSecret);
+        this.webhookUrl = BillingTextNormalizer.normalize(webhookUrl);
+        this.slackWebhookUrl = BillingTextNormalizer.normalize(slackWebhookUrl);
+        this.secretHeaderName = BillingTextNormalizer.normalize(secretHeaderName);
+        this.secretHeaderValue = BillingTextNormalizer.normalize(secretHeaderValue);
+        this.signatureSecret = BillingTextNormalizer.normalize(signatureSecret);
         this.signatureHeaderName = ExternalAdapterSignaturePolicy.normalizeHeaderName(
                 signatureHeaderName,
                 ExternalAdapterSignaturePolicy.DEFAULT_SIGNATURE_HEADER_NAME
@@ -98,13 +127,13 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
         this.timeoutMs = Math.max(MIN_TIMEOUT_MS, Math.min(timeoutMs <= 0 ? DEFAULT_TIMEOUT_MS : timeoutMs, MAX_TIMEOUT_MS));
         this.maxPayloadBytes = ExternalAdapterPayloadPolicy.normalizeMaxPayloadBytes(maxPayloadBytes);
         this.allowPrivateNetwork = allowPrivateNetwork;
-        this.emailSmtpHost = normalize(emailSmtpHost);
+        this.emailSmtpHost = BillingTextNormalizer.normalize(emailSmtpHost);
         this.emailSmtpPort = normalizePort(emailSmtpPort);
-        this.emailFrom = normalize(emailFrom);
-        this.emailHeloDomain = normalize(emailHeloDomain).isBlank() ? "osmu.local" : normalize(emailHeloDomain);
-        this.emailSubjectPrefix = normalize(emailSubjectPrefix);
-        this.emailUsername = normalize(emailUsername);
-        this.emailPassword = normalize(emailPassword);
+        this.emailFrom = BillingTextNormalizer.normalize(emailFrom);
+        this.emailHeloDomain = BillingTextNormalizer.normalize(emailHeloDomain).isBlank() ? "osmu.local" : BillingTextNormalizer.normalize(emailHeloDomain);
+        this.emailSubjectPrefix = BillingTextNormalizer.normalize(emailSubjectPrefix);
+        this.emailUsername = BillingTextNormalizer.normalize(emailUsername);
+        this.emailPassword = BillingTextNormalizer.normalize(emailPassword);
         this.emailStartTlsEnabled = emailStartTlsEnabled;
         this.emailAllowPrivateNetwork = emailAllowPrivateNetwork;
         this.httpClient = HttpClient.newBuilder()
@@ -339,7 +368,10 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
 
     private String emailSubject(ChargebackAlertNotificationDeliveryRecord record) {
         String prefix = emailSubjectPrefix.isBlank() ? "" : emailSubjectPrefix + " ";
-        return prefix + normalize(record.severity()) + " chargeback alert - " + normalize(record.organizationName());
+        return prefix
+                + BillingTextNormalizer.normalize(record.severity())
+                + " chargeback alert - "
+                + BillingTextNormalizer.normalize(record.organizationName());
     }
 
     private void sendEmail(String recipient, String message) throws IOException {
@@ -393,11 +425,14 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
 
     private static String slackText(ChargebackAlertNotificationDeliveryRecord record) {
         String amount = record.estimatedTotalCost() == null ? "0" : record.estimatedTotalCost().toPlainString();
-        return "[OSMU] " + normalize(record.severity()) + " chargeback alert - " + normalize(record.organizationName())
-                + "\n" + normalize(record.subject())
-                + "\n" + normalize(record.message())
+        return "[OSMU] "
+                + BillingTextNormalizer.normalize(record.severity())
+                + " chargeback alert - "
+                + BillingTextNormalizer.normalize(record.organizationName())
+                + "\n" + BillingTextNormalizer.normalize(record.subject())
+                + "\n" + BillingTextNormalizer.normalize(record.message())
                 + "\nAmount: " + amount
-                + "\nTarget: " + normalize(record.target());
+                + "\nTarget: " + BillingTextNormalizer.normalize(record.target());
     }
 
     private Object payload(String payloadJson) {
@@ -433,11 +468,11 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
     }
 
     private static boolean slackChannel(String value) {
-        return "SLACK".equals(normalize(value).toUpperCase(Locale.ROOT));
+        return "SLACK".equals(BillingTextNormalizer.normalize(value).toUpperCase(Locale.ROOT));
     }
 
     private static boolean emailChannel(String value) {
-        return "EMAIL".equals(normalize(value).toUpperCase(Locale.ROOT));
+        return "EMAIL".equals(BillingTextNormalizer.normalize(value).toUpperCase(Locale.ROOT));
     }
 
     private static String truncate(String value, int limit) {
@@ -509,7 +544,7 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
     }
 
     private static String emailAddress(String value) {
-        String normalized = normalize(value);
+        String normalized = BillingTextNormalizer.normalize(value);
         return validEmailAddress(normalized) ? normalized : "";
     }
 
@@ -544,20 +579,16 @@ public class WebhookChargebackNotificationDeliveryAdapter implements ChargebackN
     }
 
     private static String encodedHeader(String value) {
-        String safeValue = normalize(value).replace("\r", " ").replace("\n", " ");
+        String safeValue = BillingTextNormalizer.normalize(value).replace("\r", " ").replace("\n", " ");
         return "=?UTF-8?B?" + Base64.getEncoder().encodeToString(safeValue.getBytes(StandardCharsets.UTF_8)) + "?=";
     }
 
     private static String bodyText(String value) {
-        return normalize(value).replace("\r", " ").trim();
+        return BillingTextNormalizer.normalize(value).replace("\r", " ").trim();
     }
 
     private static String decimalText(Object value) {
         return value == null ? "0" : String.valueOf(value);
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim();
     }
 
     private static final class SmtpConnection implements AutoCloseable {

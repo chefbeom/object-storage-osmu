@@ -55,14 +55,14 @@ public class WebhookChargebackPaymentProviderAdapter implements ChargebackPaymen
             @Value("${osmu.billing.payment-provider.allow-private-network:false}") boolean allowPrivateNetwork
     ) {
         this.objectMapper = objectMapper;
-        this.webhookUrl = normalize(webhookUrl);
-        this.cardWebhookUrl = normalize(cardWebhookUrl);
-        this.bankWebhookUrl = normalize(bankWebhookUrl);
-        this.taxWebhookUrl = normalize(taxWebhookUrl);
-        this.erpWebhookUrl = normalize(erpWebhookUrl);
-        this.secretHeaderName = normalize(secretHeaderName);
-        this.secretHeaderValue = normalize(secretHeaderValue);
-        this.signatureSecret = normalize(signatureSecret);
+        this.webhookUrl = BillingTextNormalizer.normalize(webhookUrl);
+        this.cardWebhookUrl = BillingTextNormalizer.normalize(cardWebhookUrl);
+        this.bankWebhookUrl = BillingTextNormalizer.normalize(bankWebhookUrl);
+        this.taxWebhookUrl = BillingTextNormalizer.normalize(taxWebhookUrl);
+        this.erpWebhookUrl = BillingTextNormalizer.normalize(erpWebhookUrl);
+        this.secretHeaderName = BillingTextNormalizer.normalize(secretHeaderName);
+        this.secretHeaderValue = BillingTextNormalizer.normalize(secretHeaderValue);
+        this.signatureSecret = BillingTextNormalizer.normalize(signatureSecret);
         this.signatureHeaderName = ExternalAdapterSignaturePolicy.normalizeHeaderName(
                 signatureHeaderName,
                 ExternalAdapterSignaturePolicy.DEFAULT_SIGNATURE_HEADER_NAME
@@ -260,11 +260,7 @@ public class WebhookChargebackPaymentProviderAdapter implements ChargebackPaymen
     }
 
     private static String providerCode(String provider) {
-        String normalizedProvider = normalize(provider).toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
+        String normalizedProvider = BillingTextNormalizer.normalize(provider).toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
         return normalizedProvider.isBlank() ? "MANUAL_AP" : normalizedProvider;
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim();
     }
 }
