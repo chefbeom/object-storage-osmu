@@ -79,9 +79,20 @@ const activeGuide = computed(() => guides.find((guide) => guide.id === guideTopi
 </script>
 
 <style scoped>
-.quick-guide { display: grid; gap: 16px; padding: 22px; border: 1px solid #d9e1e9; border-radius: 6px; background: #ffffff; }
-.quick-guide-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }.quick-guide-heading h4 { margin: 4px 0 0; color: #172033; font-size: 19px; }.quick-guide-heading > span { padding: 5px 8px; border: 1px solid #c9e0dc; border-radius: 4px; color: #0b7068; font-size: 11px; font-weight: 900; }
-.quick-guide-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid #dce3eb; }.quick-guide-tabs button { min-height: 38px; padding: 8px 12px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: #657287; font-size: 12px; }.quick-guide-tabs button.active { border-bottom-color: #16877f; color: #0b7068; background: #f3f9f8; }
-.quick-guide-content { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr); gap: 24px; }.quick-guide-content h5 { margin: 0 0 7px; color: #172033; font-size: 17px; }.quick-guide-content > div > p { margin: 0; color: #657287; line-height: 1.6; }.quick-guide-content ol { display: grid; gap: 9px; margin: 16px 0 0; padding-left: 23px; color: #354155; line-height: 1.55; }.quick-guide-content aside { align-self: start; display: grid; gap: 7px; padding: 15px; border-left: 3px solid #16877f; background: #f1f8f7; }.quick-guide-content aside p { margin: 0; color: #49615e; line-height: 1.55; }.quick-guide-content code { overflow-wrap: anywhere; color: #0c5e58; font-size: 12px; }
+.quick-guide { display: grid; gap: 16px; padding: 22px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-panel); }
+.quick-guide-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.quick-guide-heading h4 { margin: 4px 0 0; color: var(--text-heading); font-size: 18px; font-weight: 800; }
+.quick-guide-heading > span { padding: 4px 9px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--accent-cyan-soft); color: var(--accent-cyan); font-size: 11px; font-weight: 800; }
+.quick-guide-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border-subtle); }
+.quick-guide-tabs button { min-height: 38px; padding: 8px 14px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); font-size: 12px; }
+.quick-guide-tabs button.active { border-bottom-color: var(--accent-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft); }
+.quick-guide-content { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr); gap: 24px; }
+.quick-guide-content h5 { margin: 0 0 7px; color: var(--text-heading); font-size: 16px; font-weight: 800; }
+.quick-guide-content > div > p { margin: 0; color: var(--text-muted); line-height: 1.6; }
+.quick-guide-content ol { display: grid; gap: 9px; margin: 16px 0 0; padding-left: 23px; color: var(--text-body); line-height: 1.55; }
+.quick-guide-content aside { align-self: start; display: grid; gap: 7px; padding: 15px; border: 1px solid var(--border-subtle); border-left: 3px solid var(--accent-cyan); border-radius: 8px; background: var(--bg-panel-elevated); }
+.quick-guide-content aside strong { color: var(--text-heading); }
+.quick-guide-content aside p { margin: 0; color: var(--text-muted); line-height: 1.55; }
+.quick-guide-content code { overflow-wrap: anywhere; color: var(--accent-cyan); font-size: 12px; }
 @media (max-width: 700px) { .quick-guide { padding: 18px; }.quick-guide-heading { align-items: start; flex-direction: column; }.quick-guide-content { grid-template-columns: 1fr; gap: 16px; } }
 </style>

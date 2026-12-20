@@ -310,334 +310,42 @@
       <li v-if="pricingPolicyProposalRows.length === 0" class="empty">No billing pricing policy proposals.</li>
     </ul>
 
-    <div class="compact-metrics chargeback-alert-metrics" data-testid="chargeback-alert-metrics">
-      <div>
-        <span>Alerts</span>
-        <b data-testid="chargeback-alert-count">{{ formatCount(alerts.alertCount) }}</b>
-      </div>
-      <div>
-        <span>Warning</span>
-        <b data-testid="chargeback-warning-count">{{ formatCount(alerts.warningCount) }}</b>
-      </div>
-      <div>
-        <span>Critical</span>
-        <b data-testid="chargeback-critical-count">{{ formatCount(alerts.criticalCount) }}</b>
-      </div>
-    </div>
+    <BillingAlertNotificationsSection
+      :is-admin="isAdmin"
+      :alerts="alerts"
+      :alert-organizations="alertOrganizations"
+      :notification-preview="notificationPreview"
+      :notification-rows="notificationRows"
+      :notification-outbox="notificationOutbox"
+      :notification-outbox-rows="notificationOutboxRows"
+      :adapter-retry-worker="adapterRetryWorker"
+      :adapter-retry-worker-items="adapterRetryWorkerItems"
+      :fallback-currency="preview.currency || chargebackOptions.currency || 'USD'"
+      @send-chargeback-notification-adapter="$emit('send-chargeback-notification-adapter', $event)"
+      @record-chargeback-notification-adapter-result="$emit('record-chargeback-notification-adapter-result', $event)"
+      @refresh-chargeback-adapter-retry-worker="$emit('refresh-chargeback-adapter-retry-worker')"
+      @run-chargeback-adapter-retry-worker="$emit('run-chargeback-adapter-retry-worker')"
+    />
 
-    <ul class="compact-list chargeback-alert-list" data-testid="chargeback-alert-list">
-      <li v-for="alert in alertOrganizations" :key="alert.organizationId" data-testid="chargeback-alert-row">
-        <span class="list-main">
-          <b>{{ alert.organizationName }}</b>
-          <small>{{ formatMoney(alert.estimatedTotalCost, alerts.currency) }} / warn {{ formatMoney(alert.warningAmount, alerts.currency) }} / critical {{ formatMoney(alert.criticalAmount, alerts.currency) }}</small>
-        </span>
-        <strong :class="['status-pill', alert.severity === 'CRITICAL' ? 'down' : 'mock']">{{ alert.severity }}</strong>
-      </li>
-      <li v-if="alertOrganizations.length === 0" class="empty">No chargeback threshold alerts.</li>
-    </ul>
-
-    <div class="compact-metrics chargeback-notification-metrics" data-testid="chargeback-notification-metrics">
-      <div>
-        <span>Notify preview</span>
-        <b data-testid="chargeback-notification-count">{{ formatCount(notificationPreview.notificationCount) }}</b>
-      </div>
-      <div>
-        <span>Channel</span>
-        <b data-testid="chargeback-notification-channel">{{ notificationPreview.channel || '-' }}</b>
-      </div>
-      <div>
-        <span>Delivery</span>
-        <b data-testid="chargeback-notification-mode">{{ notificationPreview.externalDeliveryEnabled ? 'Enabled' : 'Preview' }}</b>
-      </div>
-    </div>
-
-    <ul class="compact-list chargeback-notification-list" data-testid="chargeback-notification-list">
-      <li v-for="notification in notificationRows" :key="notification.organizationId" data-testid="chargeback-notification-row">
-        <span class="list-main">
-          <b>{{ notification.subject }}</b>
-          <small>{{ notification.message }}</small>
-        </span>
-        <strong>{{ notification.payload?.target || notificationPreview.target || '-' }}</strong>
-      </li>
-      <li v-if="notificationRows.length === 0" class="empty">No chargeback notification payloads.</li>
-    </ul>
-
-    <div class="compact-metrics chargeback-notification-outbox-metrics" data-testid="chargeback-notification-outbox-metrics">
-      <div>
-        <span>Outbox</span>
-        <b data-testid="chargeback-notification-outbox-count">{{ formatCount(notificationOutbox.deliveryCount) }}</b>
-      </div>
-      <div>
-        <span>Status</span>
-        <b data-testid="chargeback-notification-outbox-status">{{ notificationOutboxRows[0]?.status || '-' }}</b>
-      </div>
-      <div>
-        <span>Updated</span>
-        <b data-testid="chargeback-notification-outbox-updated">{{ formatDateTime(notificationOutbox.generatedAt) || '-' }}</b>
-      </div>
-    </div>
-
-    <ul class="compact-list chargeback-notification-outbox-list" data-testid="chargeback-notification-outbox-list">
-      <li v-for="delivery in notificationOutboxRows" :key="delivery.id" data-testid="chargeback-notification-outbox-row">
-        <span class="list-main">
-          <b>{{ delivery.organizationName }}</b>
-          <small>{{ delivery.subject }} / {{ delivery.channel }} -> {{ delivery.target }}</small>
-          <small>{{ adapterAttemptSummary(delivery) }}</small>
-        </span>
-        <span v-if="isAdmin && canSendNotificationAdapter(delivery.status)" class="key-actions">
-          <button
-            data-testid="chargeback-notification-adapter-send-button"
-            type="button"
-            class="ghost"
-            @click="$emit('send-chargeback-notification-adapter', { deliveryId: delivery.id })"
-          >
-            Send
-          </button>
-          <button
-            data-testid="chargeback-notification-adapter-block-button"
-            type="button"
-            class="ghost"
-            @click="$emit('record-chargeback-notification-adapter-result', { deliveryId: delivery.id, result: 'BLOCKED_CREDENTIAL' })"
-          >
-            Block
-          </button>
-        </span>
-        <button
-          v-else-if="isAdmin && canRetryAdapter(delivery.status)"
-          data-testid="chargeback-notification-adapter-retry-button"
-          type="button"
-          class="ghost"
-          @click="$emit('record-chargeback-notification-adapter-result', { deliveryId: delivery.id, result: 'RETRY' })"
-        >
-          Retry
-        </button>
-        <strong v-else :class="['status-pill', adapterSucceeded(delivery.status) ? 'up' : 'mock']">{{ delivery.status }}</strong>
-      </li>
-      <li v-if="notificationOutboxRows.length === 0" class="empty">No chargeback notification outbox records.</li>
-    </ul>
-
-    <div v-if="isAdmin" class="compact-metrics chargeback-adapter-retry-worker-metrics" data-testid="chargeback-adapter-retry-worker-metrics">
-      <div>
-        <span>Notification due</span>
-        <b data-testid="chargeback-adapter-retry-worker-notifications">{{ formatCount(adapterRetryWorker.notificationCandidateCount) }}</b>
-      </div>
-      <div>
-        <span>Payment due</span>
-        <b data-testid="chargeback-adapter-retry-worker-payments">{{ formatCount(adapterRetryWorker.paymentCandidateCount) }}</b>
-      </div>
-      <div>
-        <span>Updated</span>
-        <b data-testid="chargeback-adapter-retry-worker-updated">{{ formatCount(adapterRetryWorker.updatedCount) }}</b>
-      </div>
-    </div>
-
-    <form v-if="isAdmin" class="inline-form chargeback-adapter-retry-worker-actions" @submit.prevent="$emit('refresh-chargeback-adapter-retry-worker')">
-      <button data-testid="chargeback-adapter-retry-worker-refresh-button" type="submit" class="ghost">
-        Refresh worker
-      </button>
-      <button
-        data-testid="chargeback-adapter-retry-worker-run-button"
-        type="button"
-        class="ghost"
-        @click="$emit('run-chargeback-adapter-retry-worker')"
-      >
-        Run due
-      </button>
-    </form>
-
-    <ul v-if="isAdmin" class="compact-list chargeback-adapter-retry-worker-list" data-testid="chargeback-adapter-retry-worker-list">
-      <li v-for="item in adapterRetryWorkerItems" :key="`${item.itemType}-${item.id}`" data-testid="chargeback-adapter-retry-worker-row">
-        <span class="list-main">
-          <b>{{ item.itemType }} #{{ item.id }}</b>
-          <small>{{ item.fromStatus || '-' }} -> {{ item.toStatus || '-' }}</small>
-          <small>{{ adapterWorkerSummary(item) }}</small>
-        </span>
-        <strong :class="['status-pill', item.toStatus?.endsWith('_BLOCKED_CREDENTIAL') ? 'mock' : 'up']">{{ item.toStatus || '-' }}</strong>
-      </li>
-      <li v-if="adapterRetryWorkerItems.length === 0" class="empty">No due adapter retry candidates.</li>
-    </ul>
-
-    <div v-if="isAdmin" class="compact-metrics chargeback-invoice-draft-metrics" data-testid="chargeback-invoice-draft-metrics">
-      <div>
-        <span>Draft records</span>
-        <b data-testid="chargeback-invoice-draft-count">{{ formatCount(invoiceDrafts.invoiceCount) }}</b>
-      </div>
-      <div>
-        <span>Status</span>
-        <b data-testid="chargeback-invoice-draft-status">{{ invoiceDraftRows[0]?.status || '-' }}</b>
-      </div>
-      <div>
-        <span>Updated</span>
-        <b data-testid="chargeback-invoice-draft-updated">{{ formatDateTime(invoiceDrafts.generatedAt) || '-' }}</b>
-      </div>
-    </div>
-
-    <ul v-if="isAdmin" class="compact-list chargeback-invoice-draft-list" data-testid="chargeback-invoice-draft-list">
-      <li v-for="invoice in invoiceDraftRows" :key="invoice.id" data-testid="chargeback-invoice-draft-row">
-        <span class="list-main">
-          <b>{{ invoice.invoiceNumber }}</b>
-          <small>{{ invoice.organizationName }} / {{ formatMoney(invoice.estimatedTotalCost, invoice.currency) }} / {{ invoice.reason || '-' }}</small>
-        </span>
-        <button
-          v-if="invoice.status === 'DRAFT_REVIEW'"
-          data-testid="chargeback-invoice-draft-approve-button"
-          type="button"
-          class="ghost"
-          @click="$emit('approve-chargeback-invoice-draft', invoice.id)"
-        >
-          Approve
-        </button>
-        <button
-          v-else-if="invoice.status === 'APPROVED_INTERNAL'"
-          data-testid="chargeback-invoice-draft-finalize-button"
-          type="button"
-          class="ghost"
-          @click="$emit('finalize-chargeback-invoice-draft', invoice.id)"
-        >
-          Finalize
-        </button>
-        <strong v-else>{{ invoice.status }}</strong>
-      </li>
-      <li v-if="invoiceDraftRows.length === 0" class="empty">No chargeback invoice draft records.</li>
-    </ul>
-
-    <div v-if="isAdmin" class="compact-metrics chargeback-final-invoice-metrics" data-testid="chargeback-final-invoice-metrics">
-      <div>
-        <span>Final invoices</span>
-        <b data-testid="chargeback-final-invoice-count">{{ formatCount(finalInvoices.invoiceCount) }}</b>
-      </div>
-      <div>
-        <span>Status</span>
-        <b data-testid="chargeback-final-invoice-status">{{ finalInvoiceRows[0]?.status || '-' }}</b>
-      </div>
-      <div>
-        <span>Payment</span>
-        <b data-testid="chargeback-final-invoice-payment-status">{{ finalInvoiceRows[0]?.paymentStatus || '-' }}</b>
-      </div>
-    </div>
-
-    <ul v-if="isAdmin" class="compact-list chargeback-final-invoice-list" data-testid="chargeback-final-invoice-list">
-      <li v-for="invoice in finalInvoiceRows" :key="invoice.id" data-testid="chargeback-final-invoice-row">
-        <span class="list-main">
-          <b>{{ invoice.invoiceNumber }}</b>
-          <small>{{ invoice.organizationName }} / {{ formatMoney(invoice.estimatedTotalCost, invoice.currency) }} / {{ invoice.paymentStatus || '-' }}</small>
-          <small>{{ invoice.paymentReference || invoice.finalizationNote || '-' }}</small>
-        </span>
-        <button
-          v-if="invoice.status === 'FINALIZED'"
-          data-testid="chargeback-final-invoice-payment-request-button"
-          type="button"
-          class="ghost"
-          @click="$emit('request-chargeback-invoice-payment', invoice.id)"
-        >
-          Request payment
-        </button>
-        <button
-          v-if="invoice.status === 'PAYMENT_REQUESTED'"
-          data-testid="chargeback-payment-handoff-button"
-          type="button"
-          class="ghost"
-          @click="$emit('queue-chargeback-payment-provider-handoff', invoice.id)"
-        >
-          Queue handoff
-        </button>
-        <button
-          v-if="invoice.status === 'PAYMENT_REQUESTED'"
-          data-testid="chargeback-final-invoice-payment-record-button"
-          type="button"
-          class="ghost"
-          @click="$emit('record-chargeback-invoice-payment', invoice.id)"
-        >
-          Record paid
-        </button>
-        <strong v-if="invoice.status !== 'FINALIZED' && invoice.status !== 'PAYMENT_REQUESTED'" :class="['status-pill', invoice.status === 'PAID' ? 'up' : 'mock']">{{ invoice.status || '-' }}</strong>
-      </li>
-      <li v-if="finalInvoiceRows.length === 0" class="empty">No chargeback final invoice records.</li>
-    </ul>
-
-    <div v-if="isAdmin" class="compact-metrics chargeback-payment-handoff-metrics" data-testid="chargeback-payment-handoff-metrics">
-      <div>
-        <span>Payment handoffs</span>
-        <b data-testid="chargeback-payment-handoff-count">{{ formatCount(paymentHandoffs.handoffCount) }}</b>
-      </div>
-      <div>
-        <span>Status</span>
-        <b data-testid="chargeback-payment-handoff-status">{{ paymentHandoffRows[0]?.status || '-' }}</b>
-      </div>
-      <div>
-        <span>Provider</span>
-        <b data-testid="chargeback-payment-handoff-provider">{{ paymentHandoffRows[0]?.provider || chargebackOptions.paymentProvider || '-' }}</b>
-      </div>
-    </div>
-
-    <div v-if="isAdmin" class="compact-metrics chargeback-payment-adapter-readiness-metrics" data-testid="chargeback-payment-adapter-readiness-metrics">
-      <div>
-        <span>Adapter profiles</span>
-        <b data-testid="chargeback-payment-adapter-profile-count">{{ formatCount(paymentProviderAdapterReadiness.profileCount) }}</b>
-      </div>
-      <div>
-        <span>Webhook ready</span>
-        <b data-testid="chargeback-payment-adapter-webhook-ready-count">{{ formatCount(paymentProviderAdapterReadiness.webhookReadyProfileCount) }}</b>
-      </div>
-      <div>
-        <span>Native API</span>
-        <b data-testid="chargeback-payment-adapter-native-status">{{ paymentProviderAdapterReadiness.nativeApiReady ? 'Ready' : 'Pending' }}</b>
-        <small data-testid="chargeback-payment-adapter-native-ready-count">{{ formatCount(paymentProviderAdapterReadiness.nativeApiReadyProfileCount) }} ready</small>
-      </div>
-    </div>
-
-    <ul v-if="isAdmin" class="compact-list chargeback-payment-adapter-readiness-list" data-testid="chargeback-payment-adapter-readiness-list">
-      <li v-for="profile in paymentProviderAdapterProfiles" :key="profile.providerProfile" data-testid="chargeback-payment-adapter-readiness-row">
-        <span class="list-main">
-          <b>{{ profile.providerProfile }}</b>
-          <small>{{ profile.adapterMode || '-' }} / {{ profile.sampleProvider || '-' }}</small>
-          <small>{{ nativeAdapterSummary(profile) }}</small>
-          <small>{{ profile.note || profile.requiredConfiguration || '-' }}</small>
-        </span>
-        <strong :class="['status-pill', profile.webhookProfileConfigured || profile.nativeApiReady ? 'up' : 'mock']">{{ profile.status || '-' }}</strong>
-      </li>
-      <li v-if="paymentProviderAdapterProfiles.length === 0" class="empty">No payment provider adapter readiness rows.</li>
-    </ul>
-
-    <ul v-if="isAdmin" class="compact-list chargeback-payment-handoff-list" data-testid="chargeback-payment-handoff-list">
-      <li v-for="handoff in paymentHandoffRows" :key="handoff.id" data-testid="chargeback-payment-handoff-row">
-        <span class="list-main">
-          <b>{{ handoff.invoiceNumber }}</b>
-          <small>{{ handoff.organizationName }} / {{ formatMoney(handoff.amount, handoff.currency) }} / {{ handoff.provider }} -> {{ handoff.targetAccount }}</small>
-          <small>{{ adapterAttemptSummary(handoff) }}</small>
-        </span>
-        <span v-if="canSendPaymentProviderAdapter(handoff.status)" class="key-actions">
-          <button
-            data-testid="chargeback-payment-handoff-adapter-send-button"
-            type="button"
-            class="ghost"
-            @click="$emit('send-chargeback-payment-provider-adapter', { handoffId: handoff.id })"
-          >
-            Send
-          </button>
-          <button
-            data-testid="chargeback-payment-handoff-adapter-block-button"
-            type="button"
-            class="ghost"
-            @click="$emit('record-chargeback-payment-provider-adapter-result', { handoffId: handoff.id, result: 'BLOCKED_CREDENTIAL' })"
-          >
-            Block
-          </button>
-        </span>
-        <button
-          v-else-if="canRetryAdapter(handoff.status)"
-          data-testid="chargeback-payment-handoff-adapter-retry-button"
-          type="button"
-          class="ghost"
-          @click="$emit('record-chargeback-payment-provider-adapter-result', { handoffId: handoff.id, result: 'RETRY' })"
-        >
-          Retry
-        </button>
-        <strong v-else :class="['status-pill', adapterSucceeded(handoff.status) ? 'up' : 'mock']">{{ handoff.status || '-' }}</strong>
-      </li>
-      <li v-if="paymentHandoffRows.length === 0" class="empty">No chargeback payment provider handoffs.</li>
-    </ul>
-
+    <BillingInvoicesHandoffSection
+      :is-admin="isAdmin"
+      :invoice-drafts="invoiceDrafts"
+      :invoice-draft-rows="invoiceDraftRows"
+      :final-invoices="finalInvoices"
+      :final-invoice-rows="finalInvoiceRows"
+      :payment-handoffs="paymentHandoffs"
+      :payment-handoff-rows="paymentHandoffRows"
+      :payment-provider-adapter-readiness="paymentProviderAdapterReadiness"
+      :payment-provider-adapter-profiles="paymentProviderAdapterProfiles"
+      :chargeback-options="chargebackOptions"
+      @approve-chargeback-invoice-draft="$emit('approve-chargeback-invoice-draft', $event)"
+      @finalize-chargeback-invoice-draft="$emit('finalize-chargeback-invoice-draft', $event)"
+      @request-chargeback-invoice-payment="$emit('request-chargeback-invoice-payment', $event)"
+      @queue-chargeback-payment-provider-handoff="$emit('queue-chargeback-payment-provider-handoff', $event)"
+      @record-chargeback-invoice-payment="$emit('record-chargeback-invoice-payment', $event)"
+      @send-chargeback-payment-provider-adapter="$emit('send-chargeback-payment-provider-adapter', $event)"
+      @record-chargeback-payment-provider-adapter-result="$emit('record-chargeback-payment-provider-adapter-result', $event)"
+    />
     <div class="table-wrap chargeback-table-wrap">
       <table data-testid="chargeback-organization-table">
         <thead>
@@ -680,6 +388,16 @@
 
 <script setup>
 import { computed } from 'vue'
+import BillingAlertNotificationsSection from './billing/BillingAlertNotificationsSection.vue'
+import BillingInvoicesHandoffSection from './billing/BillingInvoicesHandoffSection.vue'
+import { formatBytes, formatDateTime } from '../../utils/formatters.js'
+import {
+  costBreakdown as buildCostBreakdown,
+  formatChargebackCount as formatCount,
+  formatChargebackMoney,
+  formatChargebackRate as formatRate,
+  pricingPolicyProposalStatusClass,
+} from '../../utils/billingFormatters.js'
 
 const props = defineProps({
   canUseAdminTools: { type: Boolean, required: true },
@@ -697,8 +415,6 @@ const props = defineProps({
   chargebackAdapterRetryWorker: { type: Object, required: true },
   billingPricingPolicy: { type: Object, required: true },
   billingPricingPolicyProposals: { type: Object, required: true },
-  formatBytes: { type: Function, required: true },
-  formatDateTime: { type: Function, required: true },
 })
 
 const emit = defineEmits([
@@ -739,114 +455,25 @@ const paymentProviderAdapterReadiness = computed(() => props.chargebackPaymentPr
 const adapterRetryWorker = computed(() => props.chargebackAdapterRetryWorker || {})
 const pricingPolicyProposals = computed(() => props.billingPricingPolicyProposals || {})
 const rates = computed(() => preview.value.rates || {})
-const organizations = computed(() => (
-  Array.isArray(preview.value.organizations) ? preview.value.organizations : []
-))
-const dailyRollupRows = computed(() => (
-  Array.isArray(dailyRollup.value.points) ? dailyRollup.value.points.slice(0, 6) : []
-))
-const alertOrganizations = computed(() => (
-  Array.isArray(alerts.value.organizations) ? alerts.value.organizations : []
-))
-const notificationRows = computed(() => (
-  Array.isArray(notificationPreview.value.notifications) ? notificationPreview.value.notifications : []
-))
-const notificationOutboxRows = computed(() => (
-  Array.isArray(notificationOutbox.value.deliveries) ? notificationOutbox.value.deliveries : []
-))
-const invoiceDraftRows = computed(() => (
-  Array.isArray(invoiceDrafts.value.invoices) ? invoiceDrafts.value.invoices : []
-))
-const finalInvoiceRows = computed(() => (
-  Array.isArray(finalInvoices.value.invoices) ? finalInvoices.value.invoices : []
-))
-const paymentHandoffRows = computed(() => (
-  Array.isArray(paymentHandoffs.value.handoffs) ? paymentHandoffs.value.handoffs : []
-))
-const paymentProviderAdapterProfiles = computed(() => (
-  Array.isArray(paymentProviderAdapterReadiness.value.profiles) ? paymentProviderAdapterReadiness.value.profiles : []
-))
-const adapterRetryWorkerItems = computed(() => (
-  Array.isArray(adapterRetryWorker.value.items) ? adapterRetryWorker.value.items : []
-))
-const pricingPolicyProposalRows = computed(() => (
-  Array.isArray(pricingPolicyProposals.value.proposals) ? pricingPolicyProposals.value.proposals : []
-))
+const organizations = computed(() => Array.isArray(preview.value.organizations) ? preview.value.organizations : [])
+const dailyRollupRows = computed(() => Array.isArray(dailyRollup.value.points) ? dailyRollup.value.points.slice(0, 6) : [])
+const alertOrganizations = computed(() => Array.isArray(alerts.value.organizations) ? alerts.value.organizations : [])
+const notificationRows = computed(() => Array.isArray(notificationPreview.value.notifications) ? notificationPreview.value.notifications : [])
+const notificationOutboxRows = computed(() => Array.isArray(notificationOutbox.value.deliveries) ? notificationOutbox.value.deliveries : [])
+const invoiceDraftRows = computed(() => Array.isArray(invoiceDrafts.value.invoices) ? invoiceDrafts.value.invoices : [])
+const finalInvoiceRows = computed(() => Array.isArray(finalInvoices.value.invoices) ? finalInvoices.value.invoices : [])
+const paymentHandoffRows = computed(() => Array.isArray(paymentHandoffs.value.handoffs) ? paymentHandoffs.value.handoffs : [])
+const paymentProviderAdapterProfiles = computed(() => Array.isArray(paymentProviderAdapterReadiness.value.profiles) ? paymentProviderAdapterReadiness.value.profiles : [])
+const adapterRetryWorkerItems = computed(() => Array.isArray(adapterRetryWorker.value.items) ? adapterRetryWorker.value.items : [])
+const pricingPolicyProposalRows = computed(() => Array.isArray(pricingPolicyProposals.value.proposals) ? pricingPolicyProposals.value.proposals : [])
 
-function updateOption(field, value) {
-  emit('update-chargeback-option', { field, value })
-}
-
-function formatCount(value) {
-  return Number(value || 0).toLocaleString()
-}
-
-function formatRate(value) {
-  const amount = Number(value || 0)
-  return amount.toLocaleString(undefined, { maximumFractionDigits: 6 })
-}
+const updateOption = (field, value) => emit('update-chargeback-option', { field, value })
 
 function formatMoney(value, currencyValue = '') {
-  const amount = Number(value || 0)
-  const currency = String(currencyValue || preview.value.currency || props.chargebackOptions.currency || 'USD').toUpperCase()
-  return `${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
-}
-
-function nativeAdapterSummary(profile = {}) {
-  if (profile.nativeApiReady) {
-    return 'Native API ready'
-  }
-  if (profile.nativeApiSupported) {
-    return 'Native API configuration required'
-  }
-  return 'Native API bridge unavailable'
+  return formatChargebackMoney(value, currencyValue || preview.value.currency || props.chargebackOptions.currency || 'USD')
 }
 
 function costBreakdown(organization) {
-  return [
-    `storage ${formatMoney(organization.projectedStorageCost)}`,
-    `traffic ${formatMoney(Number(organization.ingressCost || 0) + Number(organization.egressCost || 0) + Number(organization.internalCost || 0))}`,
-    `ops ${formatMoney(organization.operationCost)}`,
-  ].join(' / ')
-}
-
-function adapterSucceeded(status = '') {
-  return String(status || '').endsWith('_SUCCEEDED')
-}
-
-function canRetryAdapter(status = '') {
-  return String(status || '').includes('_BLOCKED_CREDENTIAL')
-}
-
-function canBlockAdapter(status = '') {
-  const normalized = String(status || '')
-  return normalized && !adapterSucceeded(normalized) && !canRetryAdapter(normalized)
-}
-
-function canSendNotificationAdapter(status = '') {
-  return ['PENDING_DELIVERY_ADAPTER', 'DELIVERY_ADAPTER_RETRY_SCHEDULED'].includes(String(status || ''))
-}
-
-function canSendPaymentProviderAdapter(status = '') {
-  return ['PENDING_PAYMENT_PROVIDER_ADAPTER', 'PAYMENT_PROVIDER_ADAPTER_RETRY_SCHEDULED'].includes(String(status || ''))
-}
-
-function adapterAttemptSummary(record = {}) {
-  const attempts = formatCount(record.attemptCount)
-  const next = formatDateTime(record.nextAttemptAt)
-  const error = record.lastError || record.reason || '-'
-  return `attempts ${attempts} / next ${next || '-'} / ${error}`
-}
-
-function adapterWorkerSummary(item = {}) {
-  const attempts = formatCount(item.attemptCount)
-  const next = formatDateTime(item.nextAttemptAt)
-  return `attempts ${attempts} / next ${next || '-'} / ${item.note || '-'}`
-}
-
-function pricingPolicyProposalStatusClass(status = '') {
-  return ['APPROVED_APPLIED', 'PRICE_LIST_APPROVED'].includes(String(status || '').toUpperCase())
-    ? 'up'
-    : 'mock'
+  return buildCostBreakdown(organization, preview.value.currency || props.chargebackOptions.currency || 'USD')
 }
 </script>

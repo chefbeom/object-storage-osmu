@@ -17,6 +17,7 @@ test('dashboard keeps readiness concise until detailed diagnosis is requested', 
 
   await page.getByRole('link', { name: 'Dashboard' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
+  await page.getByTestId('dashboard-operations-toggle').click()
 
   const overview = page.getByTestId('dashboard-readiness-overview')
   const details = page.getByTestId('dashboard-readiness-details')

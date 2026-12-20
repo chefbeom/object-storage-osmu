@@ -202,7 +202,7 @@ defineEmits([
 
 .storage-layout-simulation {
   margin-top: 0.75rem;
-  border-top: 1px solid var(--border, #d7dde5);
+  border-top: 1px solid var(--border-subtle);
   padding-top: 0.75rem;
 }
 

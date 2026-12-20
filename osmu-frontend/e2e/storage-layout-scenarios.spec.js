@@ -35,6 +35,7 @@ test('admin and user storage layout scenario', async ({ browser }) => {
   collectBrowserErrors(adminPage, browserFindings)
 
   await login(adminPage, adminLoginId, adminPassword, 'admin', '/admin')
+  await adminPage.getByTestId('workspace-tab-storage').click()
   await expect(adminPage.getByTestId('storage-layout-panel')).toBeVisible({ timeout: 30_000 })
   await expect(adminPage.getByTestId('storage-layout-catalog')).toContainText('JBOD')
   await expect(adminPage.getByTestId('storage-layout-catalog')).toContainText('RAID 6-like')
@@ -79,6 +80,7 @@ test('admin and user storage layout scenario', async ({ browser }) => {
   await expect(adminPage.getByTestId('error-alert')).toBeVisible()
   await expect(adminPage.getByTestId('error-alert')).toContainText('requires at least 4 PVCs')
 
+  await adminPage.getByTestId('workspace-tab-identity').click()
   const userForm = adminPage.locator('form.user-form')
   await userForm.locator('input[placeholder="user1"]').fill(userLoginId)
   await userForm.locator('input[placeholder="user1@example.com"]').fill(`${userLoginId}@example.com`)
@@ -106,7 +108,7 @@ test('admin and user storage layout scenario', async ({ browser }) => {
   await expect(userPage).toHaveURL(/\/developer$/)
 
   await userPage.goto(`${frontendBaseUrl}/admin`)
-  await expect(userPage).toHaveURL(/\/developer(?:\?.*)?$/)
+  await expect(userPage).toHaveURL(/\/(?:quick-start|developer)(?:\?.*)?$/)
   await expect(userPage.getByTestId('status-alert')).toContainText('does not have admin access')
   browserFindings.userAdminRoute = new URL(userPage.url()).pathname
 
@@ -141,6 +143,7 @@ test('admin and user storage layout scenario', async ({ browser }) => {
   await userPage.screenshot({ path: path.join(artifactDirectory, 'user-profile-request.png'), fullPage: true })
 
   await adminPage.goto(`${frontendBaseUrl}/admin`)
+  await adminPage.getByTestId('workspace-tab-storage').click()
   const profileApprovalRow = adminPage.getByTestId('admin-storage-profile-request-row')
     .filter({ hasText: bucketName })
     .first()

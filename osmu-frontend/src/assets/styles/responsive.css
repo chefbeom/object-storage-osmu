@@ -1,0 +1,380 @@
+@media (max-width: 1500px) {
+
+  .readiness-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .readiness-glance {
+    max-width: 620px;
+  }
+
+  .readiness-overview-actions {
+    justify-content: flex-start;
+  }
+
+  .content-grid,
+  .management-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1280px) {
+  .ops-grid,
+  .content-grid,
+  .management-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-filter {
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+  }
+
+  .data-flow-filter-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-rail {
+    min-height: auto;
+    padding: 28px;
+  }
+
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    max-width: 100vw;
+    height: auto;
+  }
+
+  .docs-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .docs-workspace {
+    height: auto;
+    overflow: visible;
+  }
+
+  .workspace {
+    grid-column: 1;
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  .hero-panel,
+  .focus-summary,
+  .panel-head,
+  .readiness-operations-summary,
+  .resume-panel li,
+  .compact-list li,
+  .audit-list li,
+  .scope-list li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .hero-copy h2 {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+
+  .kpi-strip,
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-flow-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-widget-wide {
+    grid-column: span 2;
+  }
+
+  .readiness-filter-row {
+    grid-template-columns: 1fr;
+  }
+
+  .readiness-remediation-command {
+    grid-template-columns: 1fr;
+  }
+
+  .readiness-remediation button {
+    justify-self: start;
+  }
+
+  .admin-remediation-panel {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .admin-remediation-panel button {
+    justify-self: start;
+  }
+
+  .readiness-evidence-plan-actions li {
+    grid-template-columns: 1fr;
+  }
+
+  .readiness-evidence-plan-actions button,
+  .readiness-evidence-plan-actions .readiness-dispatch-link {
+    justify-self: start;
+  }
+
+  .widget-config-list li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .widget-actions {
+    width: 100%;
+  }
+
+  .status-dl,
+  .status-dl.compact,
+  .status-dl.compact.data-flow-retention-strip,
+  .developer-onboarding-list,
+  .developer-compatibility-row,
+  .client-snippet-list,
+  .compact-metrics,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bucket-form,
+  .object-filter,
+  .object-form,
+  .tag-form,
+  .share-form,
+  .permission-form,
+  .organization-form,
+  .user-form,
+  .access-key-form,
+  .scope-builder,
+  .policy-form,
+  .quota-form,
+  .lifecycle-rule-form,
+  .analytics-filter,
+  .data-flow-filter-form,
+  .audit-filter {
+    grid-template-columns: 1fr;
+  }
+
+  .data-flow-trend-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .login-panel,
+  .login-rail {
+    padding: 18px;
+  }
+
+  .login-form {
+    padding: 18px;
+  }
+
+  .login-mode-grid,
+  .password-field {
+    grid-template-columns: 1fr;
+  }
+
+  .password-toggle {
+    width: 100%;
+  }
+
+  .shell {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .workspace,
+  .sidebar {
+    width: 100%;
+    max-width: 100%;
+    padding: 14px;
+    overflow-x: hidden;
+  }
+
+  .global-topbar {
+    margin: 0 -14px;
+    padding: 10px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .topbar-user-chip {
+    display: none;
+  }
+
+  .sidebar > *,
+  .workspace > *,
+  .hero-panel,
+  .panel,
+  .metric {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .summary,
+  .hero-copy h2,
+  .hero-copy p {
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  .hero-copy h2 {
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  .hero-panel,
+  .panel,
+  .metric {
+    overflow: hidden;
+  }
+
+  .topbar-actions,
+  .topbar-actions button {
+    width: 100%;
+  }
+
+  .kpi-strip,
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-widget-wide {
+    grid-column: span 1;
+  }
+
+  .actions,
+  .key-actions,
+  .version-actions,
+  .rule-actions,
+  .modal-actions,
+  .resume-actions {
+    width: 100%;
+  }
+
+  .widget-actions button {
+    flex: 1;
+  }
+
+  button {
+    white-space: normal;
+  }
+
+  .actions button,
+  .key-actions button,
+  .version-actions button,
+  .rule-actions button,
+  .modal-actions button,
+  .resume-actions button {
+    flex: 1;
+  }
+}
+
+.dashboard-operations-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 18px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-panel-elevated);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.dashboard-operations-summary b {
+  margin-right: 8px;
+  color: var(--text-heading);
+}
+
+.workspace-page-header {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.7fr);
+  align-items: end;
+  gap: 16px;
+  padding: 2px 2px 4px;
+}
+
+.workspace-page-header h2 {
+  margin: 2px 0 6px;
+  color: var(--text-heading);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.workspace-page-header small {
+  display: block;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+#admin-workbench > :not(.workspace-page-header),
+#developer-workbench > :not(.workspace-page-header) {
+  grid-column: 1 / -1;
+}
+
+.developer-client-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 18px 2px;
+}
+
+.developer-client-picker button {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  color: var(--text-muted);
+  background: var(--bg-panel-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.developer-client-picker button:hover,
+.developer-client-picker button.active {
+  color: var(--accent-cyan);
+  background: var(--accent-cyan-soft);
+  border-color: var(--accent-cyan);
+}
+
+.client-snippet-list.client-snippet-single {
+  display: block;
+}
+
+.client-snippet-single pre {
+  min-height: 220px;
+}
+
+@media (max-width: 860px) {
+  .workspace-page-header {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .dashboard-operations-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

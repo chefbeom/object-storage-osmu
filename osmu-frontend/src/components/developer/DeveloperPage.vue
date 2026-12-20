@@ -2,20 +2,20 @@
   <section id="developer-workbench" class="management-grid lower" data-testid="developer-page">
     <header class="workspace-page-header developer-workspace-header">
       <div>
-        <p class="eyebrow">Developer</p>
-        <h2>Developer workspace</h2>
-        <small>Set up one connection step at a time, then select the client example you need.</small>
+        <p class="eyebrow">{{ t('developer.eyebrow') }}</p>
+        <h2>{{ t('developer.title') }}</h2>
+        <small>{{ t('developer.subtitle') }}</small>
       </div>
       <WorkspaceSectionTabs v-model="activeDeveloperArea" :items="developerWorkspaceAreas" label="Developer workspace areas" />
     </header>
     <article v-if="activeDeveloperArea === 'start'" class="panel developer-onboarding-panel" data-testid="developer-onboarding-panel">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">Onboarding</p>
-          <h3>개발자 시작 checklist</h3>
+          <p class="eyebrow">{{ t('developer.onboardingEyebrow') }}</p>
+          <h3>{{ t('developer.onboardingTitle') }}</h3>
         </div>
         <span class="status-pill up" data-testid="developer-onboarding-progress">
-          {{ developerOnboardingProgress.ready }}/{{ developerOnboardingProgress.total }} Ready
+          {{ developerOnboardingProgress.ready }}/{{ developerOnboardingProgress.total }} {{ t('developer.readyBadge') }}
         </span>
       </div>
       <ol class="developer-onboarding-list">
@@ -27,7 +27,7 @@
           data-testid="developer-onboarding-step"
         >
           <span class="status-pill" :class="step.done ? 'up' : 'mock'">
-            {{ step.done ? 'Ready' : 'Todo' }}
+            {{ step.done ? t('developer.readyBadge') : t('developer.todoBadge') }}
           </span>
           <span>
             <strong>{{ step.label }}</strong>
@@ -57,37 +57,37 @@
     <article v-if="activeDeveloperArea === 'start'" class="panel developer-endpoint-panel" data-testid="developer-s3-endpoint-panel">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">S3 Compatible</p>
-          <h3>API 접속 정보</h3>
+          <p class="eyebrow">{{ t('developer.endpointEyebrow') }}</p>
+          <h3>{{ t('developer.endpointTitle') }}</h3>
         </div>
       </div>
       <dl class="status-dl compact">
         <div>
-          <dt>Endpoint</dt>
+          <dt>{{ t('developer.endpoint') }}</dt>
           <dd data-testid="developer-s3-endpoint">{{ s3ClientConfig.endpoint || '-' }}</dd>
         </div>
         <div>
-          <dt>Region</dt>
+          <dt>{{ t('developer.region') }}</dt>
           <dd data-testid="developer-s3-region">{{ s3ClientConfig.region || '-' }}</dd>
         </div>
         <div>
-          <dt>Signature</dt>
+          <dt>{{ t('developer.signature') }}</dt>
           <dd data-testid="developer-s3-signature">{{ s3ClientConfig.signatureVersion || '-' }}</dd>
         </div>
         <div>
-          <dt>Auth</dt>
+          <dt>{{ t('developer.auth') }}</dt>
           <dd>Access Key + Secret Key</dd>
         </div>
         <div>
-          <dt>Selected Bucket</dt>
+          <dt>{{ t('developer.selectedBucket') }}</dt>
           <dd data-testid="developer-selected-bucket">{{ selectedBucket || '-' }}</dd>
         </div>
         <div>
-          <dt>Scope</dt>
+          <dt>{{ t('developer.scope') }}</dt>
           <dd>READ / WRITE / DELETE</dd>
         </div>
         <div>
-          <dt>Virtual Host</dt>
+          <dt>{{ t('developer.virtualHost') }}</dt>
           <dd data-testid="developer-s3-virtual-host">
             {{ s3ClientConfig.virtualHostedStyleEnabled ? virtualHostedLabel : 'Disabled' }}
           </dd>
@@ -98,9 +98,12 @@
     <article v-if="activeDeveloperArea === 'examples'" class="panel developer-client-snippets-panel" data-testid="developer-client-snippets-panel">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">Client Setup</p>
-          <h3>S3 클라이언트 예시</h3>
+          <p class="eyebrow">{{ t('developer.clientSetupEyebrow') }}</p>
+          <h3>{{ t('developer.clientSetupTitle') }}</h3>
         </div>
+        <button type="button" class="ghost" data-testid="developer-snippet-copy-button" @click="copyActiveSnippet">
+          {{ snippetCopied ? t('common.copied') : t('developer.copySnippet') }}
+        </button>
       </div>
       <div class="developer-client-picker" role="tablist" aria-label="Client examples">
         <button v-for="client in developerClientExamples" :key="client.id" type="button" :class="{ active: activeDeveloperClient === client.id }" @click="activeDeveloperClient = client.id">
@@ -138,18 +141,18 @@
     <article v-if="activeDeveloperArea === 'compatibility'" class="panel developer-compatibility-panel" data-testid="developer-client-compatibility-panel">
       <div class="panel-head">
         <div>
-          <p class="eyebrow">Compatibility</p>
-          <h3>Real S3 client matrix</h3>
+          <p class="eyebrow">{{ t('developer.compatibilityEyebrow') }}</p>
+          <h3>{{ t('developer.compatibilityTitle') }}</h3>
         </div>
         <span class="status-pill up" data-testid="developer-client-compatibility-region">{{ snippetRegion }}</span>
       </div>
       <div class="developer-compatibility-table">
         <div class="developer-compatibility-row header" aria-hidden="true">
-          <span>Client</span>
-          <span>Status</span>
-          <span>Auth</span>
-          <span>Operations</span>
-          <span>Required option</span>
+          <span>{{ t('developer.compatCols.client') }}</span>
+          <span>{{ t('developer.compatCols.status') }}</span>
+          <span>{{ t('developer.compatCols.auth') }}</span>
+          <span>{{ t('developer.compatCols.operations') }}</span>
+          <span>{{ t('developer.compatCols.option') }}</span>
         </div>
         <div
           v-for="client in clientCompatibilityRows"
@@ -172,6 +175,9 @@
 import { computed, ref } from 'vue'
 import WorkspaceSectionTabs from '../common/WorkspaceSectionTabs.vue'
 import AccessKeyPanel from '../admin/AccessKeyPanel.vue'
+import { useI18n } from '../../utils/i18n.js'
+
+const { t } = useI18n()
 
 const props = defineProps({
   accessKeyForm: { type: Object, required: true },
@@ -195,12 +201,13 @@ defineEmits([
 
 const activeDeveloperArea = ref('start')
 const activeDeveloperClient = ref('aws-cli')
-const developerWorkspaceAreas = [
-  { id: 'start', label: 'Start', hint: 'Endpoint and checklist' },
-  { id: 'credentials', label: 'Credentials', hint: 'Access keys' },
-  { id: 'examples', label: 'Examples', hint: 'One client at a time' },
-  { id: 'compatibility', label: 'Compatibility', hint: 'Client support' },
-]
+const snippetCopied = ref(false)
+const developerWorkspaceAreas = computed(() => [
+  { id: 'start', label: t('developer.tabs.start.label'), hint: t('developer.tabs.start.hint') },
+  { id: 'credentials', label: t('developer.tabs.credentials.label'), hint: t('developer.tabs.credentials.hint') },
+  { id: 'examples', label: t('developer.tabs.examples.label'), hint: t('developer.tabs.examples.hint') },
+  { id: 'compatibility', label: t('developer.tabs.compatibility.label'), hint: t('developer.tabs.compatibility.hint') },
+])
 const developerClientExamples = [
   { id: 'aws-cli', label: 'AWS CLI' },
   { id: 's3fs', label: 's3fs' },
@@ -216,25 +223,25 @@ const snippetBucket = computed(() => props.selectedBucket || '<BUCKET_NAME>')
 const developerOnboardingSteps = computed(() => [
   {
     id: 'endpoint',
-    label: 'Endpoint 확인',
+    label: t('developer.steps.endpoint'),
     detail: props.s3ClientConfig.endpoint || 'S3 endpoint 설정 대기',
     done: Boolean(props.s3ClientConfig.endpoint),
   },
   {
     id: 'bucket',
-    label: 'Bucket 선택',
+    label: t('developer.steps.bucket'),
     detail: props.selectedBucket || 'Storage 화면에서 bucket 선택',
     done: Boolean(props.selectedBucket),
   },
   {
     id: 'access-key',
-    label: 'Access Key 준비',
+    label: t('developer.steps.accessKey'),
     detail: props.accessKeys.length > 0 ? `${props.accessKeys.length} keys available` : 'Access Key 생성 필요',
     done: props.accessKeys.length > 0,
   },
   {
     id: 'sdk-snippet',
-    label: 'SDK 예제 선택',
+    label: t('developer.steps.sdkSnippet'),
     detail: 'AWS CLI, s3fs-fuse, goofys, JavaScript, Python, Java',
     done: Boolean(props.s3ClientConfig.endpoint && props.s3ClientConfig.region),
   },
@@ -244,6 +251,23 @@ const developerOnboardingProgress = computed(() => {
   const ready = developerOnboardingSteps.value.filter((step) => step.done).length
   return { ready, total }
 })
+
+async function copyActiveSnippet() {
+  const snippetMap = {
+    'aws-cli': awsCliSnippet.value,
+    s3fs: s3fsSnippet.value,
+    goofys: goofysSnippet.value,
+    javascript: javascriptSdkSnippet.value,
+    python: pythonSdkSnippet.value,
+    java: javaSdkSnippet.value,
+  }
+  const text = snippetMap[activeDeveloperClient.value] || awsCliSnippet.value
+  try {
+    await navigator.clipboard.writeText(text)
+    snippetCopied.value = true
+    window.setTimeout(() => { snippetCopied.value = false }, 1800)
+  } catch { /* clipboard access is optional */ }
+}
 const pathStyleOption = computed(() => (
   props.s3ClientConfig.pathStyleSupported === false ? 'virtual-hosted-style endpoint 필요' : 'path-style / forcePathStyle 사용'
 ))

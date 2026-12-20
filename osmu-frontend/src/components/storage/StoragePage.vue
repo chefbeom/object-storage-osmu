@@ -1,5 +1,52 @@
 <template>
   <section id="storage-workbench" class="content-grid single-page-grid">
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <span>전체 버킷</span>
+        <strong>{{ buckets.length }}</strong>
+        <small>조직 및 개인 스토리지 버킷</small>
+      </div>
+      <div class="kpi-card tone-green">
+        <span>현재 선택 버킷</span>
+        <strong>{{ selectedBucket || '-' }}</strong>
+        <small>아래 목록에서 클릭해 전환</small>
+      </div>
+      <div class="kpi-card tone-violet">
+        <span>활성 스토리지 등급</span>
+        <strong>{{ bucketStorageProfile?.assignment?.profile?.name || 'Standard' }}</strong>
+        <small>{{ bucketStorageProfile?.assignment?.profile?.alias || 'Erasure Coding' }}</small>
+      </div>
+      <div class="kpi-card tone-amber">
+        <span>등급 변경 요청</span>
+        <strong>{{ storageProfileRequests.length }}</strong>
+        <small>최근 프로파일 이력</small>
+      </div>
+    </div>
+
+    <div class="step-flow-bar" aria-label="스토리지 사용 순서">
+      <div class="step-flow-item">
+        <span class="step-flow-num">01</span>
+        <div>
+          <strong>버킷 생성</strong>
+          <small>이름 · 용량(GB) · 소유 유형 입력</small>
+        </div>
+      </div>
+      <div class="step-flow-item">
+        <span class="step-flow-num">02</span>
+        <div>
+          <strong>목록에서 버킷 선택</strong>
+          <small>행 클릭 시 등급 및 파일 관리 대상 전환</small>
+        </div>
+      </div>
+      <div class="step-flow-item">
+        <span class="step-flow-num">03</span>
+        <div>
+          <strong>스토리지 등급 요청</strong>
+          <small>Performance · Standard · Durable 신청</small>
+        </div>
+      </div>
+    </div>
+
     <article id="storage-buckets" class="panel" data-testid="bucket-panel">
       <div class="panel-head">
         <div>

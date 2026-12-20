@@ -1,0 +1,328 @@
+.resume-panel li,
+.compact-list li,
+.audit-list li,
+.scope-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.compact-list,
+.audit-list,
+.scope-list {
+  padding: 6px 18px 18px;
+}
+
+.list-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.list-main b,
+.list-main small,
+.audit-entry strong,
+.audit-entry small {
+  overflow-wrap: anywhere;
+}
+
+.list-main b,
+.audit-entry strong {
+  color: var(--text-heading);
+  font-weight: 700;
+}
+
+.compact-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+.compact-metrics > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-panel-elevated);
+}
+
+.compact-metrics b {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-heading);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.chargeback-form input {
+  min-width: 0;
+}
+
+.chargeback-table-wrap td {
+  vertical-align: top;
+}
+
+.chargeback-table-wrap td strong,
+.chargeback-table-wrap td small,
+.chargeback-table-wrap td span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.approval-workflow-list li {
+  align-items: flex-start;
+}
+
+.approval-workflow-list .status-pill {
+  flex: 0 0 auto;
+}
+
+.approval-workflow-list .key-actions {
+  justify-content: flex-end;
+  min-width: 140px;
+}
+
+.security-policy-list li {
+  align-items: flex-start;
+}
+
+.security-policy-list .status-pill {
+  flex: 0 0 auto;
+}
+
+.history-list {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.audit-entry > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.audit-meta {
+  justify-items: end;
+  text-align: right;
+}
+
+.audit-meta span {
+  color: var(--accent-green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 18px 18px;
+}
+
+.text-link {
+  color: var(--accent-cyan);
+  font-weight: 700;
+}
+
+.text-link:hover {
+  color: var(--text-heading);
+}
+
+.empty {
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-state-panel {
+  display: grid;
+  align-content: start;
+  min-height: 140px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-panel-elevated);
+}
+
+.empty-state-body {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+}
+
+.empty-state-body strong {
+  color: var(--text-heading);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.empty-state-body small,
+.object-empty-state small {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.role-scope-list {
+  padding: 0;
+}
+
+.role-scope-list li {
+  min-height: 34px;
+  justify-content: flex-start;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.object-empty-state {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-panel-elevated);
+}
+
+.object-empty-state strong {
+  color: var(--text-heading);
+}
+
+/* ==================== ALERTS & MODALS ==================== */
+.alert {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--accent-red-border);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 8px;
+  background: var(--accent-red-soft);
+  color: var(--accent-red);
+  font-weight: 700;
+}
+
+.notice {
+  padding: 12px 16px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 8px;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.alert small {
+  color: var(--accent-red);
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-remediation-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.9fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-amber-border);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: 8px;
+  background: var(--accent-amber-soft);
+  color: var(--text-body);
+}
+
+.admin-remediation-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-remediation-copy h3,
+.admin-remediation-copy p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-remediation-copy h3 {
+  color: var(--accent-amber);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.admin-remediation-copy p:not(.eyebrow),
+.admin-remediation-copy small {
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-remediation-panel ol {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-remediation-panel button {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.busy-alert {
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 8px;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.success-alert {
+  padding: 10px 16px;
+  border: 1px solid var(--accent-green-border);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 8px;
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: var(--bg-backdrop);
+  backdrop-filter: blur(4px);
+}
+
+.confirm-modal {
+  display: grid;
+  gap: 16px;
+  width: min(460px, 100%);
+  padding: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-modal);
+  box-shadow: var(--shadow-modal);
+}
+
+.confirm-modal h3 {
+  margin: 0;
+  color: var(--text-heading);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.confirm-modal p {
+  margin: 0;
+  color: var(--text-body);
+  line-height: 1.5;
+}

@@ -1,5 +1,28 @@
 <template>
   <section id="storage-workbench" class="content-grid single-page-grid">
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <span>선택된 버킷</span>
+        <strong>{{ selectedBucket || '-' }}</strong>
+        <small>Storage 화면에서 버킷 전환 가능</small>
+      </div>
+      <div class="kpi-card tone-green">
+        <span>탐색 모드</span>
+        <strong>{{ objectViewMode === 'trash' ? 'Trash (휴지통)' : 'Active (활성 파일)' }}</strong>
+        <small>삭제된 파일 복구 / 일반 파일 탐색</small>
+      </div>
+      <div class="kpi-card tone-amber">
+        <span>현재 경로(Prefix)</span>
+        <strong>{{ objectPrefix || '/' }}</strong>
+        <small>폴더형 탐색 위치</small>
+      </div>
+      <div class="kpi-card tone-violet">
+        <span>표시 파일 수</span>
+        <strong>{{ Array.isArray(objects) ? objects.length : 0 }}</strong>
+        <small>페이지당 {{ objectListLimit }}개 제한</small>
+      </div>
+    </div>
+
     <article class="panel object-panel" data-testid="object-panel">
       <div class="panel-head">
         <div>
@@ -9,43 +32,43 @@
         <strong class="bucket-label">{{ selectedBucket || '버킷 선택' }}</strong>
       </div>
 
-      <form class="inline-form object-filter" data-testid="object-filter-form" @submit.prevent="$emit('load-objects')">
+      <form class="inline-form object-filter" data-testid="object-filter-form" @submit.prevent="loadObjects()">
         <input
           data-testid="object-prefix-input"
           :value="objectPrefix"
           placeholder="prefix: images/"
           :disabled="!selectedBucket"
-          @input="$emit('update-object-prefix', $event.target.value)"
+          @input="objectWs.objectPrefix.value = $event.target.value"
         />
         <input
           data-testid="object-search-input"
           :value="objectSearch"
           placeholder="검색: report"
           :disabled="!selectedBucket"
-          @input="$emit('update-object-search', $event.target.value)"
+          @input="objectWs.objectSearch.value = $event.target.value"
         />
         <input
           data-testid="object-tag-filter-input"
           :value="objectTagFilter"
           placeholder="tag: project=osmu"
           :disabled="!selectedBucket"
-          @input="$emit('update-object-tag-filter', $event.target.value)"
+          @input="objectWs.objectTagFilter.value = $event.target.value"
         />
         <select
           data-testid="object-list-limit-select"
           :value="objectListLimit"
           :disabled="!selectedBucket"
-          @change="$emit('update-object-list-limit', Number($event.target.value)); $emit('load-objects')"
+          @change="objectWs.objectListLimit.value = Number($event.target.value); loadObjects()"
         >
           <option v-for="limit in objectListLimitOptions" :key="limit" :value="limit">{{ limit }}개</option>
         </select>
         <button data-testid="object-search-button" type="submit" :disabled="!selectedBucket">검색</button>
-        <button type="button" class="ghost" :disabled="!objectPrefix" @click="$emit('object-prefix-up')">상위</button>
+        <button type="button" class="ghost" :disabled="!objectPrefix" @click="handleObjectPrefixUp()">상위</button>
         <button
           type="button"
           class="ghost"
           :disabled="!objectPrefix && !objectSearch && !objectTagFilter"
-          @click="$emit('reset-object-filter')"
+          @click="handleResetObjectFilter()"
         >
           초기화
         </button>
@@ -56,7 +79,7 @@
           type="button"
           :class="{ active: objectViewMode === 'active' }"
           :disabled="!selectedBucket"
-          @click="$emit('change-object-view-mode', 'active')"
+          @click="handleObjectViewModeChange('active')"
         >
           Active
         </button>
@@ -64,7 +87,7 @@
           type="button"
           :class="{ active: objectViewMode === 'trash' }"
           :disabled="!selectedBucket"
-          @click="$emit('change-object-view-mode', 'trash')"
+          @click="handleObjectViewModeChange('trash')"
         >
           Trash
         </button>
@@ -78,7 +101,7 @@
           type="button"
           class="ghost"
           :disabled="crumb.prefix === objectPrefix"
-          @click="$emit('select-object-prefix', crumb.prefix)"
+          @click="handleSelectObjectPrefix(crumb.prefix)"
         >
           {{ crumb.label }}
         </button>
@@ -89,20 +112,20 @@
         <small>Storage 페이지에서 버킷을 만들거나 선택하면 파일 업로드, 검색, 공유 링크, 버전 관리가 활성화됩니다.</small>
       </section>
 
-      <form class="inline-form object-form" data-testid="object-upload-form" @submit.prevent="$emit('upload-object')">
+      <form class="inline-form object-form" data-testid="object-upload-form" @submit.prevent="handleUploadObject()">
         <input data-testid="object-key-input" v-model="objectForm.key" placeholder="images/sample.png" :disabled="!selectedBucket" />
         <input data-testid="object-tags-input" v-model="objectForm.tags" placeholder="tags: project=osmu,stage=raw" :disabled="!selectedBucket" />
-        <input data-testid="object-file-input" type="file" :disabled="!selectedBucket || uploadState.active" @change="$emit('file-change', $event)" />
+        <input data-testid="object-file-input" type="file" :disabled="!selectedBucket || uploadState.active" @change="handleFileChange($event)" />
         <button data-testid="object-upload-button" type="submit" :disabled="!canSubmitUpload">
           {{ uploadState.active ? '업로드 중' : '업로드' }}
         </button>
-        <button data-testid="object-upload-cancel-button" type="button" class="ghost" :disabled="!uploadState.active" @click="$emit('cancel-upload')">
+        <button data-testid="object-upload-cancel-button" type="button" class="ghost" :disabled="!uploadState.active" @click="handleCancelUpload()">
           취소
         </button>
         <button data-testid="object-upload-pause-button" type="button" class="ghost" :disabled="!uploadState.active || !uploadState.multipart" @click="$emit('pause-upload')">
           Pause
         </button>
-        <button data-testid="object-upload-retry-button" type="button" class="ghost" :disabled="!canRetryUpload" @click="$emit('retry-upload')">
+        <button data-testid="object-upload-retry-button" type="button" class="ghost" :disabled="!canRetryUpload" @click="handleRetryUpload()">
           재시도
         </button>
         <button
@@ -110,7 +133,7 @@
           type="button"
           class="ghost"
           :disabled="!selectedBucket || !objectForm.key"
-          @click="$emit('create-presigned-upload-url')"
+          @click="handleCreatePresignedUploadUrl()"
         >
           Presigned URL
         </button>
@@ -119,7 +142,7 @@
           type="button"
           class="ghost"
           :disabled="!selectedBucket || !pendingUploadId || !objectForm.key"
-          @click="$emit('complete-presigned-upload')"
+          @click="handleCompletePresignedUpload()"
         >
           Complete URL
         </button>
@@ -187,17 +210,17 @@
                 type="button"
                 class="ghost"
                 :disabled="session.expired || !isMatchingResumeSession(session)"
-                @click="$emit('resume-matching-multipart-upload', session)"
+                @click="handleResumeMatchingMultipartUpload(session)"
               >
                 Resume
               </button>
-              <button data-testid="object-multipart-resume-delete-button" type="button" class="danger" @click="$emit('discard-multipart-resume', session.storageKey)">Delete</button>
+              <button data-testid="object-multipart-resume-delete-button" type="button" class="danger" @click="handleDiscardMultipartResume(session.storageKey)">Delete</button>
             </span>
           </li>
         </ul>
       </section>
 
-      <form class="inline-form tag-form" data-testid="object-tag-form" @submit.prevent="$emit('update-object-tags')">
+      <form class="inline-form tag-form" data-testid="object-tag-form" @submit.prevent="handleUpdateObjectTags()">
         <input data-testid="object-tag-key-input" v-model="objectTagForm.key" placeholder="tag target key" :disabled="!selectedBucket" />
         <input data-testid="object-tag-value-input" v-model="objectTagForm.tags" placeholder="tags: project=osmu,stage=raw" :disabled="!selectedBucket" />
         <button data-testid="object-tag-save-button" type="submit" :disabled="!selectedBucket || !objectTagForm.key">태그 저장</button>
@@ -206,7 +229,7 @@
           type="button"
           class="ghost"
           :disabled="!objectTagForm.key && !objectTagForm.tags"
-          @click="$emit('reset-object-tag-form')"
+          @click="handleResetObjectTagForm()"
         >
           취소
         </button>
@@ -232,7 +255,7 @@
               <td>prefix</td>
               <td>-</td>
               <td class="actions">
-                <button data-testid="object-prefix-open-button" type="button" class="ghost" @click="$emit('open-object-prefix', prefix)">열기</button>
+                <button data-testid="object-prefix-open-button" type="button" class="ghost" @click="handleOpenObjectPrefix(prefix)">열기</button>
               </td>
             </tr>
             <tr v-for="object in objects" :key="object.key">
@@ -253,15 +276,15 @@
               <td>{{ object.contentType || '-' }}</td>
               <td>{{ formatObjectTags(object.tags) }}</td>
               <td class="actions">
-                <button data-testid="object-download-button" v-if="objectViewMode === 'active'" type="button" class="ghost" @click="$emit('download-object', object.key)">다운로드</button>
-                <button v-if="objectViewMode === 'active'" type="button" class="ghost" @click="$emit('create-presigned-download-url', object.key)">URL</button>
-                <button data-testid="object-tag-edit-button" v-if="objectViewMode === 'active'" type="button" class="ghost" @click="$emit('start-object-tag-edit', object)">태그</button>
+                <button data-testid="object-download-button" v-if="objectViewMode === 'active'" type="button" class="ghost" @click="handleDownloadObject(object.key)">다운로드</button>
+                <button v-if="objectViewMode === 'active'" type="button" class="ghost" @click="handleCreatePresignedDownloadUrl(object.key)">URL</button>
+                <button data-testid="object-tag-edit-button" v-if="objectViewMode === 'active'" type="button" class="ghost" @click="handleStartObjectTagEdit(object)">태그</button>
                 <button
                   data-testid="object-detail-button"
                   v-if="objectViewMode === 'active'"
                   type="button"
                   class="ghost"
-                  @click="$emit('load-object-metadata', object.key)"
+                  @click="handleLoadObjectMetadata(object.key)"
                 >
                   상세
                 </button>
@@ -270,14 +293,14 @@
                   v-if="objectViewMode === 'active'"
                   type="button"
                   class="ghost"
-                  @click="$emit('create-object-share-link', object.key)"
+                  @click="handleCreateObjectShareLink(object.key)"
                 >
                   공유
                 </button>
-                <button v-if="objectViewMode === 'active'" type="button" class="ghost" @click="$emit('load-object-versions', object.key)">Versions</button>
-                <button v-if="objectViewMode === 'active'" type="button" class="danger" @click="$emit('delete-object', object.key)">삭제</button>
-                <button v-if="objectViewMode === 'trash'" type="button" class="ghost" @click="$emit('restore-object', object.key)">Restore</button>
-                <button v-if="objectViewMode === 'trash'" type="button" class="danger" @click="$emit('purge-object', object.key)">Purge</button>
+                <button v-if="objectViewMode === 'active'" type="button" class="ghost" @click="handleLoadObjectVersions(object.key)">Versions</button>
+                <button v-if="objectViewMode === 'active'" type="button" class="danger" @click="handleDeleteObject(object.key)">삭제</button>
+                <button v-if="objectViewMode === 'trash'" type="button" class="ghost" @click="handleRestoreObject(object.key)">Restore</button>
+                <button v-if="objectViewMode === 'trash'" type="button" class="danger" @click="handlePurgeObject(object.key)">Purge</button>
               </td>
             </tr>
             <tr v-if="objects.length === 0 && objectPrefixes.length === 0">
@@ -287,7 +310,7 @@
         </table>
       </div>
       <div class="panel-actions" v-if="objects.length > 0 || objectPrefixes.length > 0">
-        <button data-testid="object-next-button" type="button" class="ghost" :disabled="!objectNextCursor" @click="$emit('load-next-objects')">다음 항목</button>
+        <button data-testid="object-next-button" type="button" class="ghost" :disabled="!objectNextCursor" @click="handleLoadNextObjects()">다음 항목</button>
       </div>
 
       <section v-if="objectMetadata" class="object-detail-panel" data-testid="object-detail-panel">
@@ -300,7 +323,7 @@
             <span data-testid="object-metadata-sync-status" :class="['status-pill', metadataStatusClass(objectMetadata.syncStatus)]">
               {{ metadataStatusLabel(objectMetadata.syncStatus) }}
             </span>
-            <button type="button" class="ghost" @click="$emit('close-object-metadata')">닫기</button>
+            <button type="button" class="ghost" @click="objectWs.objectMetadata.value = null">닫기</button>
           </div>
         </div>
         <dl class="detail-grid">
@@ -325,7 +348,7 @@
             <p class="eyebrow">Share Links</p>
             <h3>{{ objectShareLinks.key }}</h3>
           </div>
-          <button data-testid="object-share-link-cleanup-button" type="button" class="ghost" :disabled="objectShareLinks.pending" @click="$emit('cleanup-object-share-links')">
+          <button data-testid="object-share-link-cleanup-button" type="button" class="ghost" :disabled="objectShareLinks.pending" @click="handleCleanupObjectShareLinks()">
             만료 정리
           </button>
         </div>
@@ -335,15 +358,15 @@
             :value="shareLinkPassword"
             type="password"
             placeholder="optional password"
-            @input="$emit('update-share-link-password', $event.target.value)"
+            @input="objectWs.shareLinkPassword.value = $event.target.value"
           />
           <input
             data-testid="object-share-link-ip-allowlist-input"
             :value="shareLinkAllowedIpCidrs"
             placeholder="10.0.0.0/8,192.168.0.0/16"
-            @input="$emit('update-share-link-allowed-ip-cidrs', $event.target.value)"
+            @input="objectWs.shareLinkAllowedIpCidrs.value = $event.target.value"
           />
-          <button type="button" :disabled="objectShareLinks.pending" @click="$emit('create-object-share-link', objectShareLinks.key)">새 링크</button>
+          <button type="button" :disabled="objectShareLinks.pending" @click="handleCreateObjectShareLink(objectShareLinks.key)">새 링크</button>
         </div>
         <p v-if="shareLinkUrl" class="secret-box" data-testid="object-share-link-url">{{ shareLinkUrl }}</p>
         <ul class="compact-list">
@@ -354,7 +377,7 @@
             </span>
             <span class="key-actions">
               <small>{{ link.downloadCount || 0 }} / {{ link.maxDownloads || '-' }}</small>
-              <button type="button" class="danger" @click="$emit('revoke-object-share-link', link.id)">해제</button>
+              <button type="button" class="danger" @click="handleRevokeObjectShareLink(link.id)">해제</button>
             </span>
           </li>
           <li v-if="objectShareLinks.items.length === 0" class="empty">공유 링크 없음</li>
@@ -367,7 +390,7 @@
             <p class="eyebrow">Object Versions</p>
             <h3>{{ objectVersions.key }}</h3>
           </div>
-          <button type="button" class="ghost" @click="$emit('close-object-versions')">닫기</button>
+          <button type="button" class="ghost" @click="resetObjectVersions()">닫기</button>
         </div>
         <ul class="compact-list version-list">
           <li v-for="version in objectVersions.items" :key="version.versionId">
@@ -376,9 +399,9 @@
               <small>{{ version.versionId }} / {{ formatBytes(version.sizeBytes) }} / {{ version.contentType }}</small>
             </span>
             <span class="version-actions">
-              <button type="button" class="ghost" :disabled="objectVersions.pending" @click="$emit('download-object-version', version.versionId)">Download</button>
-              <button type="button" class="ghost" :disabled="objectVersions.pending" @click="$emit('restore-object-version', version.versionId)">Restore</button>
-              <button type="button" class="danger" :disabled="objectVersions.pending" @click="$emit('delete-object-version', version.versionId)">Delete</button>
+              <button type="button" class="ghost" :disabled="objectVersions.pending" @click="handleDownloadObjectVersion(version.versionId)">Download</button>
+              <button type="button" class="ghost" :disabled="objectVersions.pending" @click="handleRestoreObjectVersion(version.versionId)">Restore</button>
+              <button type="button" class="danger" :disabled="objectVersions.pending" @click="handleDeleteObjectVersion(version.versionId)">Delete</button>
             </span>
           </li>
           <li v-if="objectVersions.items.length === 0" class="empty">Version 없음</li>
@@ -389,53 +412,47 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { OBJECT_WORKSPACE_KEY } from '../../composables/workspaceKeys.js'
+import { objectListLimitOptions } from '../../utils/dashboardDefaults.js'
+import { formatPrefixName } from '../../utils/objectExplorer.js'
+import {
+  formatBytes,
+  formatDateTime,
+  formatMultipartResumeStatus,
+  formatObjectTags,
+  metadataStatusClass,
+  metadataStatusLabel,
+} from '../../utils/formatters.js'
 
-const props = defineProps({
-  selectedBucket: { type: String, required: true },
-  objectPrefix: { type: String, required: true },
-  objectSearch: { type: String, required: true },
-  objectTagFilter: { type: String, required: true },
-  objectListLimit: { type: Number, required: true },
-  objectListLimitOptions: { type: Array, required: true },
-  objectViewMode: { type: String, required: true },
-  objectPrefixBreadcrumbs: { type: Array, required: true },
-  objectForm: { type: Object, required: true },
-  objectTagForm: { type: Object, required: true },
-  uploadState: { type: Object, required: true },
-  canSubmitUpload: { type: Boolean, required: true },
-  canRetryUpload: { type: Boolean, required: true },
-  visibleMultipartResumeSessions: { type: Array, required: true },
-  objectPrefixes: { type: Array, required: true },
-  objects: { type: Array, required: true },
-  objectNextCursor: { type: String, required: true },
-  objectMetadata: { type: Object, default: null },
-  objectMetadataRows: { type: Array, required: true },
-  objectShareLinks: { type: Object, required: true },
-  shareLinkPassword: { type: String, required: true },
-  shareLinkAllowedIpCidrs: { type: String, required: true },
-  shareLinkUrl: { type: String, required: true },
-  objectVersions: { type: Object, required: true },
-  presignedUrl: { type: String, required: true },
-  pendingUploadId: { type: String, required: true },
-  formatBytes: { type: Function, required: true },
-  formatMultipartResumeStatus: { type: Function, required: true },
-  isMatchingResumeSession: { type: Function, required: true },
-  formatPrefixName: { type: Function, required: true },
-  objectKeyParts: { type: Function, required: true },
-  formatDateTime: { type: Function, required: true },
-  formatObjectTags: { type: Function, required: true },
-  metadataStatusClass: { type: Function, required: true },
-  metadataStatusLabel: { type: Function, required: true },
-})
+const objectWs = inject(OBJECT_WORKSPACE_KEY)
+const {
+  objectForm, objectTagForm, objectPrefix, objectSearch,
+  objectTagFilter, objectViewMode, objectListLimit, objectPrefixes,
+  objectNextCursor, objectMetadata, objectVersions, objectShareLinks,
+  uploadState, objects, presignedUrl, shareLinkUrl,
+  shareLinkPassword, shareLinkAllowedIpCidrs, pendingUploadId, canSubmitUpload,
+  canRetryUpload, objectPrefixBreadcrumbs, visibleMultipartResumeSessions, objectMetadataRows,
+  loadObjects, handleObjectViewModeChange, handleOpenObjectPrefix, handleSelectObjectPrefix,
+  handleObjectPrefixUp, handleResetObjectFilter, handleFileChange, handleUploadObject,
+  handleCancelUpload, handleRetryUpload, handleResumeMatchingMultipartUpload, handleDiscardMultipartResume,
+  isMatchingResumeSession, handleCreatePresignedDownloadUrl, handleCreatePresignedUploadUrl, handleCompletePresignedUpload,
+  handleStartObjectTagEdit, handleUpdateObjectTags, handleResetObjectTagForm, handleLoadObjectMetadata,
+  handleLoadObjectVersions, resetObjectVersions, handleCreateObjectShareLink, handleRevokeObjectShareLink,
+  handleCleanupObjectShareLinks, handleDownloadObject, handleDeleteObject, handleRestoreObject,
+  handlePurgeObject, handleRestoreObjectVersion, handleDownloadObjectVersion, handleDeleteObjectVersion,
+  handleLoadNextObjects, objectKeyParts, selectedBucket,
+} = objectWs
+
+defineEmits(['pause-upload'])
 
 const uploadStorageRemediation = computed(() => {
-  const code = String(props.uploadState?.errorCode || '').toUpperCase()
-  const status = Number(props.uploadState?.errorStatus || 0)
-  if (!props.uploadState?.retryable || (code !== 'STORAGE_ERROR' && status !== 502)) {
+  const code = String(uploadState?.errorCode || '').toUpperCase()
+  const status = Number(uploadState?.errorStatus || 0)
+  if (!uploadState?.retryable || (code !== 'STORAGE_ERROR' && status !== 502)) {
     return null
   }
-  const requestId = props.uploadState?.requestId ? `Request ID: ${props.uploadState.requestId}` : 'Request ID unavailable'
+  const requestId = uploadState?.requestId ? `Request ID: ${uploadState.requestId}` : 'Request ID unavailable'
   return {
     title: 'Object storage is unavailable.',
     codeLabel: code && status ? `${code} / HTTP ${status} / ${requestId}` : `${code || 'STORAGE_ERROR'} / ${requestId}`,
@@ -447,48 +464,8 @@ const uploadStorageRemediation = computed(() => {
   }
 })
 
-defineEmits([
-  'update-object-prefix',
-  'update-object-search',
-  'update-object-tag-filter',
-  'update-object-list-limit',
-  'update-share-link-password',
-  'update-share-link-allowed-ip-cidrs',
-  'load-objects',
-  'object-prefix-up',
-  'reset-object-filter',
-  'change-object-view-mode',
-  'select-object-prefix',
-  'file-change',
-  'upload-object',
-  'cancel-upload',
-  'pause-upload',
-  'retry-upload',
-  'resume-matching-multipart-upload',
-  'discard-multipart-resume',
-  'update-object-tags',
-  'reset-object-tag-form',
-  'open-object-prefix',
-  'download-object',
-  'create-presigned-download-url',
-  'create-presigned-upload-url',
-  'complete-presigned-upload',
-  'start-object-tag-edit',
-  'load-object-metadata',
-  'create-object-share-link',
-  'load-object-versions',
-  'delete-object',
-  'restore-object',
-  'purge-object',
-  'load-next-objects',
-  'close-object-metadata',
-  'cleanup-object-share-links',
-  'revoke-object-share-link',
-  'close-object-versions',
-  'download-object-version',
-  'restore-object-version',
-  'delete-object-version',
-])
+
+
 
 function objectMetadataRowStateLabel(state) {
   if (state === 'synced') return 'Synced'

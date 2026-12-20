@@ -1,14 +1,18 @@
 <template>
   <nav class="workspace-section-tabs" :aria-label="label">
     <button
-      v-for="item in items"
+      v-for="(item, idx) in items"
       :key="item.id"
+      :data-testid="`workspace-tab-${item.id}`"
       type="button"
       :class="['workspace-section-tab', { active: modelValue === item.id }]"
       :aria-current="modelValue === item.id ? 'page' : undefined"
       @click="$emit('update:modelValue', item.id)"
     >
-      <span>{{ item.label }}</span>
+      <span class="tab-label-row">
+        <strong>{{ item.label }}</strong>
+        <em aria-hidden="true">{{ String(idx + 1).padStart(2, '0') }}</em>
+      </span>
       <small v-if="item.hint">{{ item.hint }}</small>
     </button>
   </nav>
@@ -26,51 +30,75 @@ defineEmits(['update:modelValue'])
 
 <style scoped>
 .workspace-section-tabs {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-panel);
   overflow-x: auto;
-  padding: 2px 0 12px;
-  border-bottom: 1px solid var(--line, #dbe3ef);
 }
 
 .workspace-section-tab {
   display: grid;
   gap: 2px;
-  min-width: 112px;
-  padding: 9px 12px;
-  color: var(--muted, #5e718e);
+  min-width: 104px;
+  padding: 8px 13px;
+  color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 8px;
   text-align: left;
   white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .workspace-section-tab:hover {
-  color: var(--ink, #17263e);
-  background: #f4f8fc;
+  color: var(--text-heading);
+  background: var(--bg-hover);
 }
 
 .workspace-section-tab.active {
-  color: #0d6f72;
-  background: #edf9f7;
-  border-color: #8fd2cc;
+  color: #04111a;
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
 }
 
-.workspace-section-tab span {
+.tab-label-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tab-label-row strong {
+  font-size: 13px;
   font-weight: 800;
+}
+
+.tab-label-row em {
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  opacity: 0.7;
+}
+
+.workspace-section-tab.active .tab-label-row em {
+  opacity: 0.85;
 }
 
 .workspace-section-tab small {
   color: inherit;
-  font-size: 0.72rem;
-  opacity: 0.78;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.82;
 }
 
 @media (max-width: 700px) {
   .workspace-section-tabs {
-    margin-inline: -4px;
-    padding-inline: 4px;
+    width: 100%;
+    flex-wrap: nowrap;
   }
 }
 </style>

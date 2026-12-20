@@ -1,38 +1,31 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
-const sourceFiles = [
-  './HomeView.vue',
-  './LoginView.vue',
-  '../components/admin/AccessKeyPanel.vue',
-  '../components/admin/AdminPage.vue',
-  '../components/admin/BillingChargebackPanel.vue',
-  '../components/admin/BucketMetadataPanel.vue',
-  '../components/admin/BucketPermissionsPanel.vue',
-  '../components/admin/IdentityAdminPanel.vue',
-  '../components/admin/LifecycleRulesPanel.vue',
-  '../components/admin/ObjectSharePanel.vue',
-  '../components/admin/QuotaPolicyPanel.vue',
-  '../components/admin/StorageExpansionPanel.vue',
-  '../components/audit/AuditPage.vue',
-  '../components/dashboard/DashboardPage.vue',
-  '../components/dashboard/DashboardActivityPanel.vue',
-  '../components/dashboard/DashboardQuotaPanel.vue',
-  '../components/dashboard/DashboardSharePanel.vue',
-  '../components/developer/DeveloperPage.vue',
-  '../components/objects/ObjectPage.vue',
-  '../components/storage/StoragePage.vue',
-  '../assets/main.css',
-  '../router/index.js',
-  '../utils/accessKeys.js',
-  '../utils/dashboardReadiness.js',
-]
+const srcRootDir = dirname(dirname(fileURLToPath(import.meta.url)))
+const collectSourceFiles = (dirPath) => {
+  const results = []
+  for (const entry of readdirSync(dirPath)) {
+    const fullPath = join(dirPath, entry)
+    const stats = statSync(fullPath)
+    if (stats.isDirectory()) {
+      results.push(...collectSourceFiles(fullPath))
+    } else if (['.vue', '.js', '.css'].includes(extname(fullPath)) && !fullPath.endsWith('.test.js')) {
+      results.push(fullPath)
+    }
+  }
+  return results
+}
+
+const sourceFiles = ['views', 'components', 'composables', 'utils', 'assets', 'router', 'stores']
+  .flatMap((folder) => collectSourceFiles(join(srcRootDir, folder)))
 const dashboardSource = sourceFiles
-  .map((path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8'))
+  .map((path) => readFileSync(path, 'utf8'))
   .join('\n')
 const homeViewSource = readFileSync(fileURLToPath(new URL('./HomeView.vue', import.meta.url)), 'utf8')
+const storageWorkspaceSource = readFileSync(fileURLToPath(new URL('../composables/useStorageWorkspace.js', import.meta.url)), 'utf8')
 const routerSource = readFileSync(fileURLToPath(new URL('../router/index.js', import.meta.url)), 'utf8')
 const dashboardReadinessSource = readFileSync(
   fileURLToPath(new URL('../utils/dashboardReadiness.js', import.meta.url)),
@@ -63,7 +56,7 @@ test('routes and page shells are loaded lazily', () => {
 test('dashboard readiness normalization is loaded only for the dashboard route', () => {
   assert.ok(homeViewSource.includes("canUseAuditTools.value && isDashboardPage"))
   assert.ok(homeViewSource.includes("import('@/utils/dashboardReadiness')"))
-  assert.match(homeViewSource, /await applyDashboardReadiness\(result\.data\.readiness\)/)
+  assert.match(dashboardSource, /applyDashboardReadiness\(result\.data\.readiness\)/)
   assert.doesNotMatch(homeViewSource, /function normalizeOperationsEvidencePlanSummary/)
   assert.match(dashboardReadinessSource, /export function normalizeDashboardReadiness/)
   assert.match(dashboardReadinessSource, /function normalizeOperationsEvidencePlanSummary/)
@@ -76,9 +69,9 @@ test('HomeView scopes API loading and selected bucket details to the active page
   assert.match(homeViewSource, /if \(isDashboardPage\) \{\s+await loadDashboardWidgetCatalog\(\)/)
   assert.match(homeViewSource, /if \(isDeveloperPage\) \{\s+await loadS3ClientConfig\(\)/)
   assert.match(homeViewSource, /if \(isAuditPage && canUseAuditTools\.value\) \{\s+await handleLoadAuditLogs\(\)/)
-  assert.match(homeViewSource, /if \(page === 'dashboard' \|\| page === 'objects'\) \{\s+await loadObjects\(\)/)
-  assert.match(homeViewSource, /if \(page === 'storage'\) \{\s+await loadStorageProfileDetails\(\)/)
-  assert.match(homeViewSource, /if \(page === 'admin'\) \{\s+await Promise\.all\(\[\s+loadBucketPermissions\(\),\s+loadBucketLifecycleXml\(\),\s+loadBucketTags\(\),/)
+  assert.match(storageWorkspaceSource, /if \(page === 'dashboard' \|\| page === 'objects'\) \{\s+await ctx\.objects\.loadObjects\(\)/)
+  assert.match(storageWorkspaceSource, /if \(page === 'storage'\) \{\s+await loadStorageProfileDetails\(\)/)
+  assert.match(storageWorkspaceSource, /if \(page === 'admin'\) \{\s+await Promise\.all\(\[\s+loadBucketPermissions\(\),\s+loadBucketLifecycleXml\(\),\s+loadBucketTags\(\),/)
 })
 
 test('HomeView exposes stable selectors for browser E2E flows', () => {
@@ -1392,12 +1385,12 @@ test('HomeView exposes stable selectors for browser E2E flows', () => {
   assert.match(dashboardSource, /formatReadinessFinalizeStepMeta/)
   assert.match(dashboardSource, /formatEvidenceHandoffStageMeta/)
   assert.match(dashboardSource, /stage\?\.note/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsEvidencePlan/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsEvidenceInvocation/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsInvocationUnblockPlan/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsDispatchPreflight/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsWorkflowRunIdPlan/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsArtifactCollectionPlan/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsEvidencePlan/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsEvidenceInvocation/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsInvocationUnblockPlan/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsDispatchPreflight/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsWorkflowRunIdPlan/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsArtifactCollectionPlan/)
   assert.match(dashboardSource, /securitySourceArtifactCount/)
   assert.match(dashboardSource, /securityEvidenceFinalizerInputs: Array\.isArray\(plan\?\.securityEvidenceFinalizerInputs\)/)
   assert.match(dashboardSource, /dataFlowStoragePlanInputNote/)
@@ -1408,31 +1401,31 @@ test('HomeView exposes stable selectors for browser E2E flows', () => {
   assert.match(dashboardSource, /readiness-artifact-data-flow-runbook-note/)
   assert.match(dashboardSource, /readiness-artifact-minio-cors-note/)
   assert.doesNotMatch(dashboardSource, /operationsArtifactCollectionArtifacts\.slice\(0, 3\)/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsReadinessArtifactImport/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsReadinessArtifactImport/)
   assert.doesNotMatch(dashboardSource, /operationsReadinessArtifactImportEntries\.slice\(0, 4\)/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsReadinessFinalize/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsEvidenceHandoff/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsHandoffPackage/)
-  assert.match(dashboardSource, /dashboardReadiness\.storageExpansionFinalize/)
-  assert.match(dashboardSource, /dashboardReadiness\.kubernetesHaDrReadiness/)
-  assert.match(dashboardSource, /dashboardReadiness\.kubernetesDrFinalize/)
-  assert.match(dashboardSource, /dashboardReadiness\.iamRbacEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.securityEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.secretRotationEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.commercialIntegrationEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.commercialApprovalEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.enterpriseAuthSmokeEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.enterpriseAuthJitRollbackEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.dataFlowStoragePlan/)
-  assert.match(dashboardSource, /dashboardReadiness\.dataFlowQueryRetentionBudget/)
-  assert.match(dashboardSource, /dashboardReadiness\.storageBackendTelemetryEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.monitoringThresholdEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.clusterNetworkAccessReviewEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.helmValuesHardeningEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.supportEscalationHandoffEvidence/)
-  assert.match(dashboardSource, /dashboardReadiness\.minioBucketCorsVerification/)
-  assert.match(dashboardSource, /dashboardReadiness\.operationsReadinessConvergence/)
-  assert.match(dashboardSource, /dashboardReadiness\.kubernetesOperationsReportSync/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsReadinessFinalize/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsEvidenceHandoff/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsHandoffPackage/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.storageExpansionFinalize/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.kubernetesHaDrReadiness/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.kubernetesDrFinalize/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.iamRbacEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.securityEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.secretRotationEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.commercialIntegrationEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.commercialApprovalEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.enterpriseAuthSmokeEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.enterpriseAuthJitRollbackEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.dataFlowStoragePlan/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.dataFlowQueryRetentionBudget/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.storageBackendTelemetryEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.monitoringThresholdEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.clusterNetworkAccessReviewEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.helmValuesHardeningEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.supportEscalationHandoffEvidence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.minioBucketCorsVerification/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.operationsReadinessConvergence/)
+  assert.match(dashboardSource, /dashboardReadiness(?:\.value)?\.kubernetesOperationsReportSync/)
   assert.match(dashboardSource, /finalizerFailedCount/)
   assert.match(dashboardSource, /normalizeOperationsEvidencePlan/)
   assert.match(dashboardSource, /normalizeOperationsEvidencePlanSummary/)
@@ -1554,7 +1547,7 @@ test('HomeView exposes stable selectors for browser E2E flows', () => {
   assert.match(dashboardSource, /item\.remediationWorkflow/)
   assert.match(dashboardSource, /item\.remediationWorkflowCommand/)
   assert.match(dashboardSource, /item\.evidencePath/)
-  assert.match(dashboardSource, /update-readiness-category-filter', 'OPERATIONS'/)
+  assert.match(dashboardSource, /readinessCategoryFilter\.value = 'OPERATIONS'/)
   assert.match(dashboardSource, /item\.category/)
   assert.match(dashboardSource, /focusPanel/)
   assert.match(dashboardSource, /handleRefreshDashboardReadiness/)
@@ -1627,7 +1620,7 @@ test('HomeView exposes stable selectors for browser E2E flows', () => {
   assert.match(dashboardSource, /rotateAccessKey/)
   assert.match(dashboardSource, /handleRotateAccessKey/)
   assert.match(dashboardSource, /rotation grace period/)
-  assert.match(dashboardSource, /expiresAt: localDateTimeToIso\(accessKeyForm\.expiresAt\) \|\| null/)
+  assert.match(dashboardSource, /expiresAt: (?:ctx\.shell\.)?localDateTimeToIso\(accessKeyForm\.expiresAt\) \|\| null/)
   assert.match(dashboardSource, /filterAccessKeys/)
   assert.match(dashboardSource, /accessKeyOperationalAction/)
   assert.match(dashboardSource, /accessKeyCleanupCandidates/)
@@ -1663,8 +1656,8 @@ test('HomeView exposes stable selectors for browser E2E flows', () => {
   assert.match(dashboardSource, /const teamForm = reactive\(\{/)
   assert.match(dashboardSource, /:teams="teams"/)
   assert.match(dashboardSource, /:team-form="teamForm"/)
-  assert.match(dashboardSource, /@create-team="handleCreateTeam"/)
-  assert.match(dashboardSource, /@delete-team="handleDeleteTeam"/)
+  assert.match(dashboardSource, /@create-team="handleCreateTeam(?:\(\))?"/)
+  assert.match(dashboardSource, /@delete-team="handleDeleteTeam(?:\(\$event\))?"/)
   assert.match(dashboardSource, /value="TEAM"/)
   assert.match(dashboardSource, /bucketPermissionForm\.subjectType === 'TEAM'/)
   assert.match(dashboardSource, /approvalWorkflowItems/)

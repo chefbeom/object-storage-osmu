@@ -45,7 +45,7 @@
             <small>{{ entry.actorId }} -> {{ entry.targetId }}</small>
           </div>
           <div class="audit-meta">
-            <span>{{ entry.result }}</span>
+            <span :class="['status-pill', entry.result === 'FAIL' ? 'down' : 'up']">{{ entry.result }}</span>
             <small>{{ entry.ipAddress || '-' }}</small>
             <small>{{ entry.requestId || '-' }}</small>
           </div>

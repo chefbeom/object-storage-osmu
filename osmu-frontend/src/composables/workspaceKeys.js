@@ -1,0 +1,5 @@
+export const DASHBOARD_READINESS_VIEW_KEY = Symbol('dashboardReadinessView')
+export const DASHBOARD_WORKSPACE_KEY = Symbol('dashboardWorkspace')
+export const STORAGE_WORKSPACE_KEY = Symbol('storageWorkspace')
+export const OBJECT_WORKSPACE_KEY = Symbol('objectWorkspace')
+export const ADMIN_WORKSPACE_KEY = Symbol('adminWorkspace')
