@@ -31,6 +31,7 @@ import {
   parentObjectPrefix,
   splitObjectKeyBySearch,
 } from '../utils/objectExplorer.js'
+import { buildBucketDirectoryTree, findDirectoryNode } from '../utils/directoryTree.js'
 import { canStartUpload } from '../utils/uploads.js'
 import { mergePermissions } from '../utils/accessKeys.js'
 import { tagsToInput, validateObjectTagInput } from '../utils/tags.js'
@@ -134,6 +135,31 @@ export function useObjectWorkspace(ctx) {
     formatDateTime,
   }))
 
+  const resolvedDirectoryTree = computed(() => {
+    const bucketName = ctx.storage.selectedBucket.value
+    const quotaBytes = ctx.storage.selectedBucketRecord?.value?.quotaBytes || 0
+    const apiTree = ctx.storage.bucketDirectoryTree?.value
+    if (apiTree && apiTree.bucketName === bucketName && (apiTree.directoryCount > 0 || apiTree.totalObjects > 0)) {
+      return apiTree
+    }
+    return buildBucketDirectoryTree({
+      bucketName,
+      quotaBytes,
+      objects: objectViewMode.value === 'active' ? objects.value : [],
+      prefixes: objectViewMode.value === 'active' ? objectPrefixes.value : [],
+    })
+  })
+
+  function prefixSummary(prefix) {
+    if (!prefix) return null
+    return findDirectoryNode(resolvedDirectoryTree.value?.directories || [], prefix)
+  }
+
+  async function handleRefreshDirectoryTree() {
+    if (!ctx.storage.selectedBucket.value) return
+    await ctx.storage.loadBucketDirectoryTree?.(ctx.storage.selectedBucket.value)
+  }
+
   function resetUploadRuntime() {
     presignedUrl.value = ''
     shareLinkUrl.value = ''
@@ -183,6 +209,9 @@ export function useObjectWorkspace(ctx) {
       resetObjectVersions()
       resetObjectShareLinks()
       shareLinkUrl.value = ''
+      if (objectViewMode.value === 'active') {
+        void ctx.storage.loadBucketDirectoryTree?.(ctx.storage.selectedBucket.value)
+      }
     }
   }
 
@@ -734,6 +763,10 @@ export function useObjectWorkspace(ctx) {
     matchingMultipartResumeSession,
     visibleMultipartResumeSessions,
     objectMetadataRows,
+    resolvedDirectoryTree,
+    bucketDirectoryTreeLoading: computed(() => Boolean(ctx.storage.bucketDirectoryTreeLoading?.value)),
+    prefixSummary,
+    handleRefreshDirectoryTree,
     resetUploadRuntime,
     loadObjects,
     handleObjectViewModeChange,

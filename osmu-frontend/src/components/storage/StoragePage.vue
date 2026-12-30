@@ -119,6 +119,16 @@
       </div>
     </article>
 
+    <BucketDirectoryVisualizer
+      v-if="isLoggedIn && selectedBucket"
+      mode="storage"
+      :bucket-name="selectedBucket"
+      :tree="bucketDirectoryTree"
+      :loading="bucketDirectoryTreeLoading"
+      @refresh="$emit('refresh-directory-tree')"
+      @open-in-objects="$emit('open-directory-in-objects', $event)"
+    />
+
     <article v-if="isLoggedIn && selectedBucket" class="panel" data-testid="storage-profile-panel">
       <div class="panel-head">
         <div>
@@ -210,6 +220,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import BucketDirectoryVisualizer from '../common/BucketDirectoryVisualizer.vue'
 
 const props = defineProps({
   buckets: { type: Array, required: true },
@@ -222,6 +233,8 @@ const props = defineProps({
   selectedBucket: { type: String, required: true },
   storageProfiles: { type: Array, required: true },
   bucketStorageProfile: { type: Object, default: null },
+  bucketDirectoryTree: { type: Object, default: null },
+  bucketDirectoryTreeLoading: { type: Boolean, default: false },
   storageProfileForm: { type: Object, required: true },
   storageProfileRequests: { type: Array, required: true },
   storageProfileNextCursor: { type: String, default: '' },
@@ -238,6 +251,8 @@ defineEmits([
   'create-storage-profile-request',
   'refresh-bucket-storage-profile',
   'load-more-storage-profile-requests',
+  'refresh-directory-tree',
+  'open-directory-in-objects',
 ])
 
 const visibleStorageProfileRequests = computed(() => props.storageProfileRequests

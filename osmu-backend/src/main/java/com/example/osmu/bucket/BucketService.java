@@ -142,6 +142,13 @@ public class BucketService {
         return bucket;
     }
 
+    public BucketDirectoryTreeResponse directoryTree(String bucketName, AuthenticatedUser user) {
+        BucketRecord bucket = get(bucketName, user);
+        assertCanRead(bucket.name(), user);
+        List<StoredObjectRecord> objects = objectMetadataRepository.findAllByBucketName(bucket.name());
+        return BucketDirectoryTreeBuilder.build(bucket.name(), bucket.quotaBytes(), objects);
+    }
+
     public synchronized void delete(String bucketName, AuthenticatedUser user) {
         BucketRecord bucket = get(bucketName, user);
         assertCanManage(user, bucket);

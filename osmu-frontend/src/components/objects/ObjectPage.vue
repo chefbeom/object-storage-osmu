@@ -23,13 +23,35 @@
       </div>
     </div>
 
+    <BucketDirectoryVisualizer
+      v-if="selectedBucket && objectViewMode === 'active' && showDirectoryVisualizer"
+      mode="objects"
+      :bucket-name="selectedBucket"
+      :tree="resolvedDirectoryTree"
+      :active-prefix="objectPrefix"
+      :loading="bucketDirectoryTreeLoading"
+      @select-prefix="handleSelectObjectPrefix($event)"
+      @refresh="handleRefreshDirectoryTree()"
+    />
+
     <article class="panel object-panel" data-testid="object-panel">
       <div class="panel-head">
         <div>
           <p class="eyebrow">Objects</p>
           <h3>파일 탐색기</h3>
         </div>
-        <strong class="bucket-label">{{ selectedBucket || '버킷 선택' }}</strong>
+        <div class="object-panel-head-actions">
+          <button
+            v-if="selectedBucket && objectViewMode === 'active'"
+            type="button"
+            class="ghost"
+            data-testid="object-directory-visualizer-toggle"
+            @click="showDirectoryVisualizer = !showDirectoryVisualizer"
+          >
+            {{ showDirectoryVisualizer ? '시각화 숨기기' : '디렉터리 시각화' }}
+          </button>
+          <strong class="bucket-label">{{ selectedBucket || '버킷 선택' }}</strong>
+        </div>
       </div>
 
       <form class="inline-form object-filter" data-testid="object-filter-form" @submit.prevent="loadObjects()">
@@ -250,8 +272,24 @@
           </thead>
           <tbody>
             <tr v-for="prefix in objectPrefixes" :key="`prefix-${prefix}`" class="folder-row" data-testid="object-prefix-row">
-              <td>{{ formatPrefixName(prefix) }}</td>
-              <td>-</td>
+              <td>
+                <span class="object-prefix-cell">
+                  <svg class="object-prefix-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M2.5 5.5C2.5 4.4 3.4 3.5 4.5 3.5H8L9.8 5.5H15.5C16.6 5.5 17.5 6.4 17.5 7.5V14.5C17.5 15.6 16.6 16.5 15.5 16.5H4.5C3.4 16.5 2.5 15.6 2.5 14.5V5.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                  </svg>
+                  <strong>{{ formatPrefixName(prefix) }}</strong>
+                  <small v-if="prefixSummary(prefix)?.totalObjects" class="object-prefix-count">{{ prefixSummary(prefix).totalObjects }}개</small>
+                </span>
+              </td>
+              <td>
+                <span v-if="prefixSummary(prefix)?.totalBytes" class="object-prefix-size-cell">
+                  <span>{{ formatBytes(prefixSummary(prefix).totalBytes) }}</span>
+                  <span class="object-prefix-mini-bar" aria-hidden="true">
+                    <span :style="{ width: `${Math.max(4, Math.min(100, prefixSummary(prefix).sharePercent || 0))}%` }"></span>
+                  </span>
+                </span>
+                <span v-else>-</span>
+              </td>
               <td>prefix</td>
               <td>-</td>
               <td class="actions">
@@ -412,7 +450,8 @@
 </template>
 
 <script setup>
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
+import BucketDirectoryVisualizer from '../common/BucketDirectoryVisualizer.vue'
 import { OBJECT_WORKSPACE_KEY } from '../../composables/workspaceKeys.js'
 import { objectListLimitOptions } from '../../utils/dashboardDefaults.js'
 import { formatPrefixName } from '../../utils/objectExplorer.js'
@@ -442,7 +481,10 @@ const {
   handleCleanupObjectShareLinks, handleDownloadObject, handleDeleteObject, handleRestoreObject,
   handlePurgeObject, handleRestoreObjectVersion, handleDownloadObjectVersion, handleDeleteObjectVersion,
   handleLoadNextObjects, objectKeyParts, selectedBucket,
+  resolvedDirectoryTree, bucketDirectoryTreeLoading, prefixSummary, handleRefreshDirectoryTree,
 } = objectWs
+
+const showDirectoryVisualizer = ref(true)
 
 defineEmits(['pause-upload'])
 
@@ -474,3 +516,56 @@ function objectMetadataRowStateLabel(state) {
   return 'Unknown'
 }
 </script>
+
+<style scoped>
+.object-panel-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.object-prefix-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.object-prefix-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.object-prefix-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.object-prefix-size-cell {
+  display: grid;
+  gap: 3px;
+  min-width: 72px;
+}
+
+.object-prefix-mini-bar {
+  display: block;
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--chart-track);
+  overflow: hidden;
+}
+
+.object-prefix-mini-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-cyan);
+}
+</style>

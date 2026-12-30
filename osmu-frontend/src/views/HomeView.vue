@@ -126,6 +126,8 @@
         :selected-bucket="selectedBucket"
         :storage-profiles="storageProfiles"
         :bucket-storage-profile="bucketStorageProfile"
+        :bucket-directory-tree="bucketDirectoryTree"
+        :bucket-directory-tree-loading="bucketDirectoryTreeLoading"
         :storage-profile-form="storageProfileForm"
         :storage-profile-requests="storageProfileRequests"
         :storage-profile-next-cursor="storageProfileHistoryNextCursor"
@@ -139,6 +141,8 @@
         @create-storage-profile-request="handleCreateStorageProfileRequest"
         @refresh-bucket-storage-profile="loadStorageProfileDetails"
         @load-more-storage-profile-requests="handleLoadMoreStorageProfileRequests"
+        @refresh-directory-tree="loadBucketDirectoryTree"
+        @open-directory-in-objects="handleOpenDirectoryInObjects"
       />
 
       <ObjectPage v-if="activePage === 'objects'" @pause-upload="handlePauseUpload" />
@@ -599,6 +603,8 @@ const {
   canCreateOrgBucket,
   storageProfiles,
   bucketStorageProfile,
+  bucketDirectoryTree,
+  bucketDirectoryTreeLoading,
   storageProfileForm,
   storageProfileRequests,
   storageProfileHistoryNextCursor,
@@ -613,11 +619,19 @@ const {
   loadStorageProfiles,
   loadAdminStorageProfileRequests,
   loadStorageProfileDetails,
+  loadBucketDirectoryTree,
   handleCreateStorageProfileRequest,
   handleLoadMoreStorageProfileRequests,
   resetStorageSessionState,
   resetStorageAdminState,
 } = ctx.storage
+
+async function handleOpenDirectoryInObjects(prefix = '') {
+  ctx.objects.objectPrefix.value = prefix || ''
+  ctx.objects.objectViewMode.value = 'active'
+  await router.push('/objects')
+  await ctx.objects.loadObjects()
+}
 
 const {
   objects,

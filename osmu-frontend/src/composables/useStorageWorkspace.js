@@ -8,6 +8,7 @@ import {
   deleteBucketTags,
   getAdminStorageProfileRequests,
   getBucketLifecycleS3Xml,
+  getBucketDirectoryTree,
   getBucketPermissions,
   getBucketStorageProfile,
   getBucketTags,
@@ -21,6 +22,7 @@ import {
   updateStorageProfileRequestStatus,
 } from '../services/api.js'
 import { buildBucketListRows } from '../utils/buckets.js'
+import { normalizeBucketDirectoryTree } from '../utils/directoryTree.js'
 import { tagPairsToMap, tagsToInput, validateBucketTagInput } from '../utils/tags.js'
 import { formatBytes } from '../utils/formatters.js'
 import { BYTES_PER_GIB } from '../utils/dashboardDefaults.js'
@@ -63,6 +65,12 @@ export function useStorageWorkspace(ctx) {
   let storageProfileRequestLoadSequence = 0
 
   const bucketStorageProfile = ref(null)
+
+  const bucketDirectoryTree = ref(null)
+
+  const bucketDirectoryTreeLoading = ref(false)
+
+  let bucketDirectoryTreeLoadSequence = 0
 
   const selectedBucket = ref('')
 
@@ -303,6 +311,9 @@ export function useStorageWorkspace(ctx) {
     resetBucketLifecycleXml()
     resetBucketTags()
     bucketStorageProfile.value = null
+    bucketDirectoryTree.value = null
+    bucketDirectoryTreeLoading.value = false
+    bucketDirectoryTreeLoadSequence += 1
     storageProfileRequests.value = []
     storageProfileHistoryNextCursor.value = ''
     storageProfileHistoryLoading.value = false
@@ -343,8 +354,34 @@ export function useStorageWorkspace(ctx) {
   }
 
 
+  async function loadBucketDirectoryTree(targetBucket = selectedBucket.value) {
+    const bucketName = targetBucket || ''
+    if (!bucketName) {
+      bucketDirectoryTree.value = null
+      return null
+    }
+    const loadSequence = ++bucketDirectoryTreeLoadSequence
+    bucketDirectoryTreeLoading.value = true
+    try {
+      const result = await ctx.shell.safeRequest(() => getBucketDirectoryTree(bucketName), null)
+      if (loadSequence !== bucketDirectoryTreeLoadSequence || selectedBucket.value !== bucketName) {
+        return null
+      }
+      const quotaBytes = buckets.value.find((bucket) => bucket.name === bucketName)?.quotaBytes || 0
+      const normalized = result?.data
+        ? normalizeBucketDirectoryTree(result.data, { bucketName, quotaBytes })
+        : null
+      bucketDirectoryTree.value = normalized
+      return normalized
+    } finally {
+      if (loadSequence === bucketDirectoryTreeLoadSequence) {
+        bucketDirectoryTreeLoading.value = false
+      }
+    }
+  }
+
   async function loadStorageProfileDetails() {
-    await Promise.all([loadBucketStorageProfile(), loadStorageProfileRequests()])
+    await Promise.all([loadBucketStorageProfile(), loadStorageProfileRequests(), loadBucketDirectoryTree()])
   }
 
 
@@ -567,6 +604,9 @@ export function useStorageWorkspace(ctx) {
     storageProfileHistoryLoadSequence += 1
     adminStorageProfileRequests.value = []
     bucketStorageProfile.value = null
+    bucketDirectoryTree.value = null
+    bucketDirectoryTreeLoading.value = false
+    bucketDirectoryTreeLoadSequence += 1
     storageProfileForm.requestedProfile = 'STANDARD'
     storageProfileForm.reason = ''
     storageProfileAdminNote.value = ''
@@ -600,6 +640,8 @@ export function useStorageWorkspace(ctx) {
     storageProfileNextCursor,
     storageProfileRequestsLoading,
     bucketStorageProfile,
+    bucketDirectoryTree,
+    bucketDirectoryTreeLoading,
     selectedBucket,
     canCreateOrgBucket,
     selectedBucketRecord,
@@ -625,6 +667,7 @@ export function useStorageWorkspace(ctx) {
     resetSelectedBucketState,
     loadSelectedBucketDetails,
     loadBucketStorageProfile,
+    loadBucketDirectoryTree,
     loadStorageProfileDetails,
     handleCreateStorageProfileRequest,
     handleUpdateStorageProfileRequestStatus,

@@ -66,6 +66,14 @@ public class BucketController {
         return ApiResponse.of(bucketService.get(bucketName, authContext.currentUser(request)));
     }
 
+    @GetMapping("/{bucketName}/directory-tree")
+    public ApiResponse<BucketDirectoryTreeResponse> getBucketDirectoryTree(
+            @PathVariable("bucketName") String bucketName,
+            HttpServletRequest request
+    ) {
+        return ApiResponse.of(bucketService.directoryTree(bucketName, authContext.currentUser(request)));
+    }
+
     @GetMapping("/{bucketName}/versioning")
     public ApiResponse<BucketVersioningResponse> getBucketVersioning(
             @PathVariable("bucketName") String bucketName,

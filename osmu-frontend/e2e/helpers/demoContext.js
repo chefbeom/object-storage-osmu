@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { buildBucketDirectoryTree } from '../../src/utils/directoryTree.js'
 
 export const frontendBaseUrl = process.env.OSMU_FRONTEND_BASE_URL || 'http://localhost:5173'
 export const adminLoginId = process.env.OSMU_ADMIN_LOGIN_ID || 'admin'
@@ -593,6 +594,19 @@ export async function installDeveloperApiMocks(page, options = {}) {
 
     if (method === 'GET' && path === `/buckets/${developerBucketName}/permissions`) {
       return json({ items: [] })
+    }
+
+    if (method === 'GET' && path === `/buckets/${developerBucketName}/directory-tree`) {
+      const allItems = objectPages.flatMap((pageItem) => pageItem.items || [])
+      const allPrefixes = objectPages.flatMap((pageItem) => pageItem.prefixes || [])
+      return json({
+        data: buildBucketDirectoryTree({
+          bucketName: developerBucketName,
+          quotaBytes: 10 * 1024 * 1024 * 1024,
+          objects: allItems,
+          prefixes: allPrefixes,
+        }),
+      })
     }
 
     if (method === 'GET' && path === `/buckets/${developerBucketName}/lifecycle`) {

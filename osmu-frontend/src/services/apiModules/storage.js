@@ -4,6 +4,10 @@ export function getBuckets() {
   return request('/buckets')
 }
 
+export function getBucketDirectoryTree(bucketName) {
+  return request(`/buckets/${encodeURIComponent(bucketName)}/directory-tree`)
+}
+
 export function createBucket(payload) {
   return request('/buckets', {
     method: 'POST',

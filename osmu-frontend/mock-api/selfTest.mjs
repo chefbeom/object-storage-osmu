@@ -500,6 +500,12 @@ export function createSelfTestRunner(createMockApiServer) {
       body: JSON.stringify({ name: 'self-test', quotaBytes: BYTES_PER_GIB }),
     })).json()
     if (bucket.data.name !== 'self-test') throw new Error('bucket self-test failed')
+    const directoryTree = await (await fetch(`${base}/buckets/osmu-demo-media/directory-tree`, {
+      headers: { Authorization: `Bearer ${login.data.accessToken}` },
+    })).json()
+    if (directoryTree.data?.directoryCount !== 3 || directoryTree.data?.directories?.[0]?.prefix !== 'videos/') {
+      throw new Error('bucket directory tree self-test failed')
+    }
     const reset = await (await fetch(`${base}/mock/reset`, { method: 'POST' })).json()
     if (!reset.data.reset || reset.data.bucketCount !== 2 || reset.data.objectCount !== 3) throw new Error('mock reset self-test failed')
     const bucketsAfterReset = await (await fetch(`${base}/buckets`)).json()

@@ -18,6 +18,7 @@ import {
   bucketRecord,
 } from '../fixtures/initialState.mjs'
 import { currentUser } from './authRoutes.mjs'
+import { buildBucketDirectoryTree } from '../../src/utils/directoryTree.js'
 
 export function findBucket(bucketName) {
   return state.buckets.find((bucket) => bucket.name === bucketName) || null
@@ -177,6 +178,20 @@ export function handleBucketRoute(request, response, bucketName, suffix, bodyBuf
   }
   if (request.method === 'GET' && suffix === '/permissions') {
     sendJson(response, 200, apiItems([]))
+    return
+  }
+  if (request.method === 'GET' && suffix === '/directory-tree') {
+    const bucket = findBucket(bucketName)
+    if (!bucket) {
+      sendJson(response, 404, { error: { code: 'NOT_FOUND', message: 'Bucket not found.' } })
+      return
+    }
+    const tree = buildBucketDirectoryTree({
+      bucketName,
+      quotaBytes: bucket.quotaBytes || 0,
+      objects: objectsFor(bucketName),
+    })
+    sendJson(response, 200, apiData(tree))
     return
   }
   if (suffix === '/lifecycle') {
