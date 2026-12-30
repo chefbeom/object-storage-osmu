@@ -52,6 +52,11 @@ OSMU는 MinIO 기반 오브젝트 스토리지 위에 **인증·권한(RBAC)·�
   <img src="docs/assets/portfolio-storage.png" alt="OSMU 버킷 관리 및 KPI·단계바 화면" width="49%" />
 </p>
 
+### 버킷 디렉터리별 저장소 시각화 (Directory Storage Visualization)
+<p align="center">
+  <img src="docs/assets/portfolio-directory-viz.png" alt="OSMU 버킷 디렉터리별 저장소 시각화 트리 탐색 및 인스펙터 화면" width="88%" />
+</p>
+
 ### 파일 탐색기(Objects) · 개발자 S3 콘솔(Developer)
 <p align="center">
   <img src="docs/assets/portfolio-objects.png" alt="OSMU 오브젝트 탐색기 화면" width="49%" />
@@ -75,8 +80,8 @@ OSMU는 MinIO 기반 오브젝트 스토리지 위에 **인증·권한(RBAC)·�
 | :--- | :--- |
 | **Dashboard** | 스토리지 용량 링 차트, 데이터 입출력 추이, Backend/Storage/Database 상태 배지, 위젯 편집, 상세 운영 준비도 펼침 뷰 |
 | **Quick Start** | `01 저장소 만들기 → 02 Access Key 발급 → 03 바로 사용하기` 3단계 가이드 및 `aws s3 cp` 예제 자동 생성 |
-| **Storage** | 4카드 KPI 스트립, 3단계 사용 순서바, 버킷 생성/동기화/삭제, 스토리지 등급(`Performance`/`Standard`/`Durable`) 요청 |
-| **Objects** | Prefix 폴더 탐색, 검색·태그 필터, Active/Trash 복구, 멀티파트 일시정지/재개, Presigned URL, 버전 관리, 비밀번호/IP 제한 공유 링크 |
+| **Storage** | 4카드 KPI 스트립, 3단계 사용 순서바, 버킷 생성/동기화/삭제, 스토리지 등급(`Performance`/`Standard`/`Durable`) 요청, **디렉터리별 저장소 시각화** |
+| **Objects** | **디렉터리별 저장소 시각화**(경로 양방향 연동), Prefix 폴더 탐색, 검색·태그 필터, Active/Trash 복구, 멀티파트 일시정지/재개, Presigned URL, 버전 관리, 비밀번호/IP 제한 공유 링크 |
 | **Developer** | 번호형 탭(`01`–`04`)으로 S3 엔드포인트·체크리스트, Access Key 회전/정리, SDK·CLI 예제, 클라이언트 호환성 확인 |
 | **Admin** | 번호형 탭(`01`–`06`)으로 운영 승인 큐, 접근 제어, 정책(수명주기·쿼터·공유), 스토리지 레이아웃(RAID/JBOD), 과금, 조직·사용자 관리 |
 | **Dev-Docs** | 역할별 필터, 시스템 요청 흐름도, 권한 매트릭스, AI 컨텍스트 복사를 제공하는 내장 운영 안내서 |
@@ -119,6 +124,7 @@ flowchart LR
 
 ## 핵심 기능 요약
 
+- **버킷 디렉터리별 저장소 시각화**: 백엔드 `GET /api/buckets/{bucketName}/directory-tree` 집계 API(최대 `10,000`개 객체 스캔, 버킷 읽기 권한 검증)를 기반으로 **Storage** 및 **Objects** 화면에서 3가지 모드를 제공합니다 — **트리 탐색 + Directory Inspector**(펼치기/접기, 검색, 용량순 상위 10개 파일 미리보기, Objects 원클릭 이동), **용량 블록 맵(Treemap)**(비중 기반 폴더 블록), **유형 · 폴더 분포**(미디어·이미지·데이터·문서·압축·기타 6개 카테고리).
 - **S3 호환 오브젝트 워크플로**: Path-style & Virtual-hosted-style(`/api/s3`), AWS SigV4 서명 검증, Presigned GET/PUT URL, 대용량 멀티파트 일시정지/재개, 오브젝트 버전 관리, 휴지통(Trash)/복원, 태깅, Lifecycle XML, 비밀번호·IP CIDR 제한 공유 링크
 - **엔터프라이즈 인증 · 권한(RBAC)**: JWT + Refresh Token 회전, LDAP 로그인 어댑터, OIDC 인가/JIT 프로비저닝 기반, 4단계 역할(`ADMIN`, `ORG_ADMIN`, `AUDITOR`, `USER`), 조직·팀별 버킷 권한, 버킷 범위 제한 Access Key 발급/회전/일괄 비활성화
 - **스토리지 거버넌스 · FinOps**: 스토리지 등급과 RAID 0–10 / JBOD 레이아웃 계획 시뮬레이션, 용량 확장 요청/매니페스트/드라이런 워크플로, 쿼터 정책, 데이터 입출력 롤업 모니터링, Chargeback 단가·청구서·임계치 알림

@@ -52,6 +52,11 @@ OSMU wraps raw S3 object storage (`MinIO`) in a complete multi-role control plan
   <img src="docs/assets/portfolio-storage.png" alt="OSMU Storage bucket management with KPI strip and step bar" width="49%" />
 </p>
 
+### Bucket Directory Storage Visualization
+<p align="center">
+  <img src="docs/assets/portfolio-directory-viz.png" alt="OSMU Bucket Directory Storage Visualization with Tree Explorer and Inspector" width="88%" />
+</p>
+
 ### Object Explorer & Developer S3 Integration
 <p align="center">
   <img src="docs/assets/portfolio-objects.png" alt="OSMU Objects explorer with prefix, search, tags, and trash view" width="49%" />
@@ -75,8 +80,8 @@ OSMU wraps raw S3 object storage (`MinIO`) in a complete multi-role control plan
 | :--- | :--- |
 | **Dashboard** | Concise storage capacity ring, data-flow ingress/egress chart, runtime health badges, customizable widgets, and expandable operations readiness |
 | **Quick Start** | Guided 3-step flow: create bucket → issue scoped Access Key → copy ready-to-run `aws s3 cp` snippet |
-| **Storage** | 4-card KPI strip, 3-step action guide, bucket lifecycle management, quota checks, and Storage Profile requests (`Performance` / `Standard` / `Durable`) |
-| **Objects** | Prefix browser, search & tag filters, Active / Trash recovery, multipart upload with pause/resume, presigned URLs, versioning, and password/IP-restricted share links |
+| **Storage** | 4-card KPI strip, 3-step action guide, bucket lifecycle management, quota checks, Storage Profile requests (`Performance` / `Standard` / `Durable`), and interactive **Directory Storage Visualization** |
+| **Objects** | Synced **Directory Storage Visualization**, prefix browser, search & tag filters, Active / Trash recovery, multipart upload with pause/resume, presigned URLs, versioning, and password/IP-restricted share links |
 | **Developer** | Numbered tabs (`01`–`04`) for S3 endpoint discovery, readiness checklist, Access Key rotation/cleanup, SDK examples, and client compatibility matrix |
 | **Admin** | Numbered tabs (`01`–`06`) for Approval Queue, Access Control, Policies (lifecycle/quota/share), Storage Layouts (RAID/JBOD planning), Chargeback Billing, and Org/Users |
 | **Dev-Docs** | In-app role-filtered operating manual with system map, RBAC matrix, and copyable AI context |
@@ -119,6 +124,7 @@ flowchart LR
 
 ## Core Capabilities
 
+- **Bucket Directory Storage Visualization**: Aggregated `GET /api/buckets/{bucketName}/directory-tree` endpoint (up to `10,000` scanned objects, RBAC read-checked) powering 3 interactive views inside both **Storage** and **Objects**: **Tree Explorer + Directory Inspector** (expand/collapse, search, top-10 largest file preview, one-click jump to Objects), **Capacity Treemap** (proportional folder block map), and **File-Type & Top-Folder Distribution** (6 categories: Media, Image, Data, Document, Archive, Other).
 - **S3-Compatible Object Workflow**: Path-style & virtual-hosted-style S3 endpoints (`/api/s3`), SigV4 verification, presigned GET/PUT URLs, chunked multipart upload with pause/resume, object versioning, soft-delete trash/restore, tagging, lifecycle XML, and password/IP-CIDR-restricted share links.
 - **Identity, Access & RBAC**: JWT access/refresh token rotation, LDAP login adapter, OIDC authorization/JIT provisioning foundation, 4-role RBAC (`ADMIN`, `ORG_ADMIN`, `AUDITOR`, `USER`), multi-org & team bucket permissions, and scoped S3 Access Key issuance/rotation/bulk disable.
 - **Storage Governance & FinOps**: Storage Profiles mapped to RAID 0–10 / JBOD layout simulation plans, storage expansion request/manifest/dry-run workflow, quota policies, ingress/egress/internal data-flow rollups, and chargeback pricing/invoice/alert workflows.
